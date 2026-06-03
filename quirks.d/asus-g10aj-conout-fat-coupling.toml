@@ -1,0 +1,39 @@
+id = "asus-g10aj-conout-fat-coupling"
+schema_version = 1
+severity = "major"
+doc_url = "https://lamboot.dev/quirks/asus-g10aj-conout-fat-coupling"
+
+[match]
+dmi_sys_vendor = "ASUSTeK COMPUTER INC."
+dmi_product_name_pattern = "^G10AJ"
+
+[summary]
+title = "ASUS G10AJ post-selection ConOut/FAT coupling"
+one_line = "Post-selection trust_log emissions hang the firmware FAT driver on this hardware."
+
+[details]
+narrative = """
+Observed on ASUS G10AJ (lamboot-dev VM 100, night-2 testing 2026-05-26) and
+reproducibly confirmed via force-off override (2026-05-27). With the quirk
+forcibly disabled, pre-selection trust_log.record log::info! emissions
+succeed (10+ events, dual-emitted to ConOut + flushed to spec path). The
+FIRST post-selection trust_log.record(entry_selected) hangs the next FAT
+op. Exact mechanism unknown.
+"""
+
+[impact]
+bootloader_affected = ["lamboot"]
+boot_phases_affected = ["post-selection", "boot_attempt"]
+user_visible_symptom = "Boot hangs immediately after selecting an entry; firmware appears frozen."
+
+[remediation]
+workaround = "lamboot-core auto-detects this firmware via SMBIOS and applies a quirk: TrustLog::record is push-only (no log:: macro emission), trust.log path is /EFI/LamBoot/reports/trust.log, info!('Booting:') replaced with audit-log write, 5 post-selection trust_log.flush calls are skipped."
+manual_mitigation = "If running without LamBoot's quirk: avoid bootloaders that log to ESP between entry selection and kernel handoff."
+permanent_fix = "Unknown; vendor firmware bug. Reported to ASUS support 2026-05-26."
+
+[sources]
+issue_tracker = "lamboot-dev internal — VM 100 audit log (2026-05-26)"
+
+[verification]
+discovery_signal = "/sys/class/dmi/id/sys_vendor == 'ASUSTeK COMPUTER INC.' AND product_name matches /^G10AJ/"
+verification_method = "static-match-only"

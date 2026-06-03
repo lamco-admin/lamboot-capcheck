@@ -1,0 +1,42 @@
+id = "debian-bug-1013320-thinkpad-x280-rsa4096-mok-freeze"
+schema_version = 1
+severity = "major"
+doc_url = "https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1013320"
+
+[match]
+dmi_sys_vendor = "LENOVO"
+dmi_product_name_pattern = "^20K[CFGH]\\b"
+
+[summary]
+title = "ThinkPad X280: shim 15.4-7 freezes loading grubx64.efi with RSA-4096 MOK"
+one_line = "shim 15.4-7 freezes when loading grubx64.efi after importing an RSA-4096 cert into MokList on Lenovo ThinkPad X280."
+
+[details]
+narrative = """
+Debian Bug #1013320 (June 2022) documents that shim 15.4-7 freezes when
+loading grubx64.efi after importing an RSA 4096 certificate into MOKList.
+Reporter reproduced on Lenovo ThinkPad X280 Debian bookworm/sid Linux 5.18.
+Interestingly, loading fwupdx64.efi succeeded on the same machine with the
+same RSA 4096 MOK key — suggesting the bug is specific to how shim verifies
+the chained grubx64.efi loader, not all verification paths. No fix landed
+before shim 15.8 (Sept 2023). For LamBoot use case with Config 3 (shim+MOK)
+as a release path, the db signing certificate MUST be RSA 2048 — using RSA
+4096 would freeze shim on MOK-enrolled X280 systems during every boot.
+"""
+
+[impact]
+bootloader_affected = ["shim", "grub", "lamboot-via-shim-chain"]
+boot_phases_affected = ["shim_verify_chained_loader"]
+user_visible_symptom = "Black screen / hang during boot after MOK enrollment; recovery requires firmware menu boot order change."
+
+[remediation]
+workaround = "Use RSA-2048 (not RSA-4096) for the db / KEK signing keys when building binaries to be loaded via shim+MOK chain."
+manual_mitigation = "If RSA-4096 keys are already enrolled, mokutil --delete to remove them and re-enroll with RSA-2048 keys."
+permanent_fix = "shim upstream fix landed in 16.x series (verify via release notes for specific shim release)."
+
+[sources]
+issue_tracker = "https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1013320"
+
+[verification]
+discovery_signal = "DMI vendor=LENOVO + product_name matches /^20K[CFGH]/"
+verification_method = "static-match-only"

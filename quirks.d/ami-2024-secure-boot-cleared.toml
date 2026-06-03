@@ -1,0 +1,41 @@
+id = "ami-2024-secure-boot-cleared"
+schema_version = 1
+severity = "major"
+doc_url = "https://lamboot.dev/quirks/ami-2024-secure-boot-cleared"
+
+[match]
+bios_vendor_pattern = "^American Megatrends"
+# Affects AMI Aptio V firmware released 2024-Q1 through 2024-Q3
+bios_version_min = "5.27"
+bios_version_max = "5.34"
+
+[summary]
+title = "AMI Aptio V 2024-era SecureBoot clear on firmware update"
+one_line = "Firmware update silently clears db/dbx in the affected AMI revisions."
+
+[details]
+narrative = """
+AMI Aptio V revisions 5.27 through 5.34 (released between 2024-01 and
+2024-09) silently clear the Secure Boot signature database (db/dbx) and
+PK when applying a UEFI firmware update via the in-OEM updater. Affected
+boards include various Gigabyte, ASUS, ASRock, and MSI consumer SKUs.
+Observed downstream: shim refuses to boot with "MokSBState not in the
+correct state" because PK got reset to Setup Mode while db is empty.
+"""
+
+[impact]
+bootloader_affected = ["lamboot", "grub2", "shim", "systemd-boot"]
+boot_phases_affected = ["bootloader-verification"]
+user_visible_symptom = "After BIOS update, system refuses to boot — 'Image verification failed' or 'MokSBState' errors."
+
+[remediation]
+workaround = "Re-enroll PK/KEK from BIOS Setup → Boot → Secure Boot → Reset to Defaults; then reboot."
+manual_mitigation = "Boot into firmware setup, navigate to Secure Boot menu, choose 'Restore Factory Keys' or 'Reset to Defaults'."
+permanent_fix = "Updated AMI Aptio V 5.35+ no longer clears db on update."
+
+[sources]
+issue_tracker = "AMI BUG-2024-SBKEYS / Gigabyte Z790 forum threads 2024-08"
+
+[verification]
+discovery_signal = "BIOS vendor American Megatrends AND version in range 5.27..=5.34"
+verification_method = "dmi+secure-boot-state-cross-check"

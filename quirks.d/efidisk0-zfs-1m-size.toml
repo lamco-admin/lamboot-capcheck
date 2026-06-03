@@ -1,0 +1,49 @@
+id = "efidisk0-zfs-1m-size"
+schema_version = 1
+severity = "minor"
+doc_url = "https://lamboot.dev/quirks/efidisk0-zfs-1m-size"
+
+[match]
+# Detected via DMI: Proxmox VMs report `dmi_sys_vendor = QEMU` and
+# `dmi_product_name = Standard PC (Q35 + ICH9, 2009)` (or i440FX variant).
+# The 1M size signal is checked in the storage-boot domain probe and only
+# raises the quirk when both DMI says QEMU/Proxmox AND ESP partition is 1MiB.
+dmi_sys_vendor = "QEMU"
+dmi_product_name_pattern = "^(Standard PC|Q35|i440FX)"
+hypervisor = "kvm-qemu"
+require_runtime_signal = true
+
+[summary]
+title = "Proxmox efidisk0=1M too small for shim+grub+sbat"
+one_line = "Default 1MiB efidisk0 fills up rapidly with shim+grub+sbat updates — grow to 4M+ at create time."
+
+[details]
+narrative = """
+Proxmox VMs default to a 1 MiB efidisk0 size when `pvesm` creates the
+disk. This was sized for plain UEFI firmware variables only; modern
+distros with shim, GRUB, sbat, and (potentially) multiple kernel
+unified-image entries quickly exceed it. The result is silent failure
+of `efibootmgr -c` and "no space left on device" from grub-install.
+
+This isn't strictly a quirk of the underlying firmware — it's a
+sizing decision in Proxmox's qemu-system-x86 cloud-init layer. capcheck
+surfaces it because it manifests as a Secure Boot installation failure
+indistinguishable from a real firmware bug.
+"""
+
+[impact]
+bootloader_affected = ["lamboot", "grub2", "shim", "systemd-boot"]
+boot_phases_affected = ["bootloader-install"]
+user_visible_symptom = "`grub-install: error: no space left on device` or shim-install fails silently."
+
+[remediation]
+workaround = "When creating the VM, set efidisk0 size to 4M or 8M: `qm set <vmid> -efidisk0 zfs-pool:1,efitype=4m,pre-enrolled-keys=1,size=4M`"
+manual_mitigation = "Existing VM: detach efidisk0, grow underlying zvol, reattach."
+permanent_fix = "Proxmox 8.4+ defaults to 4M efidisk0."
+
+[sources]
+issue_tracker = "https://bugzilla.proxmox.com/show_bug.cgi?id=4892"
+
+[verification]
+discovery_signal = "Proxmox VM (hypervisor=kvm-qemu) AND /sys/block/sda has 1MiB-or-less size AND DMI manufacturer mentions QEMU"
+verification_method = "dmi+sys-block-size-cross-check"

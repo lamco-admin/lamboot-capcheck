@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to lamboot-capcheck are documented here. The format is based
+on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0]
+
+Initial standalone release, extracted from the `lamboot-tools` workspace into its
+own repository.
+
+### Added
+- Firmware/platform capability auditor across many boot-relevant domains
+  (Secure Boot, shim/MOK, TPM2, ACPI, UEFI runtime, boot mode, storage, CPU /
+  platform, hypervisor, network boot, firmware id, DMI quirks).
+- `verify/` checks (BLS, ESP free space, LVM-thin root, MOK/db consistency).
+- Curated quirks database (`quirks.d/*.toml`), embedded at build time.
+- Evidence bundles, baselines, snapshots, output redaction.
+- Human, markdown, and JUnit-XML report formats; `--json` throughout.
+- Optional `lamboot-integration` feature (derives `lamboot-install` flags from a
+  report) and `smbios` / `x509` feature groups.
+
+### Notes
+- MSRV is 1.88 (the patched `time` dependency, via `x509-parser`, requires it).
+- Test coverage is light for the code size; hardening is the near-term priority
+  (see `ROADMAP.md`).

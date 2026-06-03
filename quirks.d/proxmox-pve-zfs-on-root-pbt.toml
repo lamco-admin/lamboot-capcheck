@@ -1,0 +1,43 @@
+id = "proxmox-pve-zfs-on-root-pbt"
+schema_version = 1
+severity = "minor"
+doc_url = "https://lamboot.dev/quirks/proxmox-pve-zfs-on-root-pbt"
+
+[match]
+# Detected by /proc/cmdline containing root=ZFS=rpool/...
+cmdline_contains = "root=ZFS="
+require_runtime_signal = true
+
+[summary]
+title = "Proxmox PVE zfs-on-root requires proxmox-boot-tool for kernel updates"
+one_line = "ESP must be synced via `proxmox-boot-tool refresh` after kernel package updates; UEFI boot will silently use stale kernel otherwise."
+
+[details]
+narrative = """
+On Proxmox VE installs that use ZFS as the root filesystem, the ESP
+holds copies of the kernel + initrd because GRUB cannot read ZFS at
+UEFI runtime. The proxmox-boot-tool package manages this — it's
+invoked from apt hooks during normal `apt upgrade pve-kernel-*`. When
+the apt hook is missed (e.g. manual `dpkg -i pve-kernel-*.deb`, or
+across a rescue boot), the ESP keeps the old kernel.
+
+lamboot-capcheck flags this for visibility but does NOT itself sync
+the ESP — that's proxmox-boot-tool's job.
+"""
+
+[impact]
+bootloader_affected = ["grub2", "systemd-boot"]
+boot_phases_affected = ["kernel-load"]
+user_visible_symptom = "After a kernel update + reboot, uname -r still shows the old kernel version."
+
+[remediation]
+workaround = "Run `proxmox-boot-tool refresh` after any manual kernel package install."
+manual_mitigation = "Verify with `proxmox-boot-tool status` that all configured ESPs have the latest pve-kernel."
+permanent_fix = "N/A — this is the architecture, not a bug."
+
+[sources]
+issue_tracker = "Proxmox docs: https://pve.proxmox.com/wiki/Host_Bootloader"
+
+[verification]
+discovery_signal = "/proc/cmdline contains 'root=ZFS='"
+verification_method = "cmdline-grep"

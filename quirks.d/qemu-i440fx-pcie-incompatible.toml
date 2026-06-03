@@ -1,0 +1,45 @@
+id = "qemu-i440fx-pcie-incompatible"
+schema_version = 1
+severity = "low"
+doc_url = "https://lamboot.dev/quirks/qemu-i440fx-pcie-incompatible"
+
+[match]
+dmi_sys_vendor = "QEMU"
+dmi_product_name_pattern = "Standard PC \\(i440FX"
+
+[summary]
+title = "QEMU i440FX: legacy chipset, lacks PCIe topology"
+one_line = "i440FX + OVMF works but lacks PCIe; q35 is the recommended pairing for modern Linux UEFI VMs."
+
+[details]
+narrative = """
+Proxmox / QEMU treats firmware (BIOS vs OVMF) and chipset (i440fx vs q35)
+as independent choices. OVMF + i440fx works correctly but i440fx is a
+1996-era chipset model lacking PCIe root complexes. For modern Linux VMs
+on UEFI, q35 is the conventional choice and is required for PCIe
+passthrough use cases. Migrating an existing i440fx VM to q35 may rename
+network interfaces (ens18 → enp1s0 typically) due to PCIe topology
+change; storage and root UUID are preserved.
+
+This was observed during the VM 118 EndeavourOS BIOS→UEFI migration
+(2026-05-27): the VM was created on i440fx + SeaBIOS, switched to
+ovmf + q35 in the same operation, and rebooted cleanly with network
+interface name unchanged in this specific case.
+"""
+
+[impact]
+bootloader_affected = []
+boot_phases_affected = []
+user_visible_symptom = "Cosmetic — network interface name may change on migration to q35."
+
+[remediation]
+workaround = "Either leave on i440fx (working) or switch to q35 with --machine q35 at qm set time."
+manual_mitigation = "Switch to q35; verify interface name persistence."
+permanent_fix = "n/a — both chipsets are supported."
+
+[sources]
+issue_tracker = "lamboot-dev internal — VM 118 migration session (2026-05-27)"
+
+[verification]
+discovery_signal = "DMI sys_vendor=QEMU + product_name matches 'Standard PC (i440FX'"
+verification_method = "static-match-only"

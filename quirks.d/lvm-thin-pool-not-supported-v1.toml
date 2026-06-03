@@ -1,0 +1,49 @@
+id = "lvm-thin-pool-not-supported-v1"
+schema_version = 1
+severity = "major"
+doc_url = "https://lamboot.dev/quirks/lvm-thin-pool-not-supported-v1"
+
+[match]
+# Match only when the storage-boot.lvm-thin-root probe has actually
+# confirmed the root LV's segtype is "thin". The probe parses
+# `lvs --noheadings --options segtype <vg/lv>` for the LV extracted from
+# /proc/cmdline; it returns WARN when thin and PASS when not.
+require_runtime_signal = true
+[[match.requires_check_status]]
+check = "storage-boot.lvm-thin-root"
+status_in = ["warn"]
+
+[summary]
+title = "LamBoot v1 cannot read LVM thin-provisioned volumes"
+one_line = "LamBoot v1.x can read flat LVM LVs but not thin pool LVs — the kernel + initrd must be on a regular LV."
+
+[details]
+narrative = """
+The LamBoot v1 fs_backend_lvm.rs implementation parses LVM metadata
+sufficient to find linear LVs and their PE-mapping but does NOT yet
+handle thin pool LVs (lvol_pool_t metadata, btree data layout).
+Distros that default to thinly-provisioned root (Fedora kickstart
+with default `--grow --thin`) need to either:
+  (a) install kernels on a non-thin /boot LV (the recommended layout), or
+  (b) wait for LamBoot v2 thin pool support (no timeline).
+
+This affects the LamBoot loader specifically — GRUB and shim work
+because they're not parsing the LVM metadata directly.
+"""
+
+[impact]
+bootloader_affected = ["lamboot"]
+boot_phases_affected = ["kernel-load"]
+user_visible_symptom = "LamBoot reports `fs_backend_lvm: thin pool not supported` and falls through to next entry."
+
+[remediation]
+workaround = "Use a separate non-thin /boot LV (the default on most modern installers)."
+manual_mitigation = "Move /boot off the thin pool: pvmove + lvchange + grub-install. See https://lamboot.dev/docs/lvm-thin-migration."
+permanent_fix = "LamBoot v2 thin-pool support (no timeline)."
+
+[sources]
+issue_tracker = "lamboot-dev internal — fs_backend_lvm.rs design notes"
+
+[verification]
+discovery_signal = "lvs --segments shows kernel LV with segtype=thin"
+verification_method = "lvs-output-parse"

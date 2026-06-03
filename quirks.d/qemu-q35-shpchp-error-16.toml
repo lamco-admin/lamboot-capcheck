@@ -1,0 +1,42 @@
+id = "qemu-q35-shpchp-error-16-benign"
+schema_version = 1
+severity = "low"
+doc_url = "https://lamboot.dev/quirks/qemu-q35-shpchp-error-16"
+
+[match]
+dmi_sys_vendor = "QEMU"
+dmi_product_name_pattern = "Standard PC \\(Q35"
+
+[summary]
+title = "QEMU q35: dmesg shpchp pci_hp_register error -16 (benign)"
+one_line = "Linux's shpchp driver fails to register PCIe hotplug slots on QEMU q35; cosmetic only."
+
+[details]
+narrative = """
+The kernel module shpchp (Standard Hot-Plug PCI Controller Protocol) prints
+'pci_hp_register failed with error -16' (-EBUSY) for several PCIe slots on
+QEMU q35 VMs. The errors come from Linux's PCIe hotplug controller failing
+to register slot management for QEMU's emulated SHPC controller.
+
+This is a known interaction between Linux's shpchp driver expectations and
+QEMU's q35 chipset emulation. It does not affect boot, runtime, or any
+LamBoot operation. Every q35 VM in a typical fleet will produce these
+lines in early boot.
+"""
+
+[impact]
+bootloader_affected = []
+boot_phases_affected = []
+user_visible_symptom = "Lines in dmesg only; no runtime symptom."
+
+[remediation]
+workaround = "Ignore. Cosmetic dmesg noise."
+manual_mitigation = "If desired: blacklist shpchp via /etc/modprobe.d/blacklist-shpchp.conf — but this disables a feature that has no functional effect on q35 either way."
+permanent_fix = "Linux kernel or QEMU upstream resolution; not blocking for v1.0."
+
+[sources]
+issue_tracker = "Multiple reports; e.g. https://bugzilla.redhat.com/show_bug.cgi?id=1834935"
+
+[verification]
+discovery_signal = "DMI sys_vendor=QEMU + product_name matches 'Standard PC (Q35'"
+verification_method = "static-match-only"

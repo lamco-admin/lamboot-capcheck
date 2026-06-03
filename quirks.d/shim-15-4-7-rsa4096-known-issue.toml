@@ -1,0 +1,44 @@
+id = "shim-15-4-7-rsa4096-known-issue"
+schema_version = 1
+severity = "major"
+doc_url = "https://lamboot.dev/quirks/shim-15-4-7-rsa4096"
+
+[match]
+# Match only when shim 15.4, 15.5, 15.6, or 15.7 is actually installed.
+# The matcher reads shim binary version strings from ESP /EFI/*/shim*.efi.
+shim_binary_version_pattern = "^15\\.[4-7]($|[^0-9])"
+require_runtime_signal = true
+
+[summary]
+title = "shim 15.4 through 15.7 cannot validate RSA-4096 MOKs"
+one_line = "Distributing-vendor shims pre-15.8 throw 'MokListRT verification failed' for RSA-4096 keys; downgrade to RSA-2048 or upgrade shim."
+
+[details]
+narrative = """
+The shim verification path in versions 15.4, 15.5, 15.6, and 15.7
+contains a bug in the OpenSSL RSA verification stub where keys larger
+than 3072 bits are silently truncated to fit a static buffer. This causes
+RSA-4096 MOK enrollment to appear successful but every kernel signed
+with that MOK then fails verification at the next boot.
+
+This is the well-documented Debian Bug #1013320 / Ubuntu Bug #1986373
+that affected several enterprise distros from 2022 through early 2024.
+shim 15.8 (released 2024-02) fixed the buffer sizing.
+"""
+
+[impact]
+bootloader_affected = ["shim-signed"]
+boot_phases_affected = ["mok-verification"]
+user_visible_symptom = "Self-signed kernels fail to load after MOK enrollment appeared successful."
+
+[remediation]
+workaround = "Generate RSA-2048 MOK keys instead of RSA-4096 until shim 15.8+ is installed."
+manual_mitigation = "Upgrade shim-signed to >= 15.8 (Debian bookworm-backports, Ubuntu 24.04 LTS+, Fedora 39+)."
+permanent_fix = "shim 15.8 (https://github.com/rhboot/shim/releases/tag/15.8)"
+
+[sources]
+issue_tracker = "https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=1013320"
+
+[verification]
+discovery_signal = "shim-mok.shim-binary-version returns version in {15.4, 15.5, 15.6, 15.7}"
+verification_method = "shim-version-cross-check"

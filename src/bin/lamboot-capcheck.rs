@@ -1,0 +1,618 @@
+//! `lamboot-capcheck` binary.
+//!
+//! Thin CLI wrapper: parse arguments via clap, dispatch chained subcommands,
+//! render output, exit with the canonical exit code (per SDS-8 §4.6).
+
+use std::io::IsTerminal;
+use std::path::PathBuf;
+use std::process::ExitCode;
+
+use clap::Parser;
+use lamboot_capcheck::{
+    Context,
+    cli::{Cli, Command, OutputFormat, PluginsAction, QuirksAction, parse_commands},
+};
+
+fn main() -> ExitCode {
+    let cli = Cli::parse();
+
+    // Layered config: defaults < /etc < XDG < env < CLI
+    let cfg = lamboot_capcheck::config::Config::load_layered();
+
+    let level = match cli.verbose {
+        0 => "info",
+        1 => "debug",
+        _ => "trace",
+    };
+    let level = if cli.quiet { "warn" } else { level };
+    let _ = tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new(level)),
+        )
+        .with_writer(std::io::stderr)
+        .try_init();
+
+    // Early-exit special flags
+    if cli.protocol_version {
+        println!("{}", lamboot_capcheck::report::CURRENT_SCHEMA_VERSION);
+        return ExitCode::SUCCESS;
+    }
+    if cli.capabilities {
+        let v = serde_json::json!({
+            "tool": "lamboot-capcheck",
+            "version": env!("CARGO_PKG_VERSION"),
+            "schema_version": lamboot_capcheck::report::CURRENT_SCHEMA_VERSION,
+            "checks": lamboot_capcheck::help::all_check_names(),
+            "domains": lamboot_capcheck::help::all_domain_names(),
+            "formats": ["human", "json", "junit-xml", "markdown", "csv", "sarif"],
+            "quirks_count": lamboot_capcheck::quirks::quirks_db().len(),
+        });
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        return ExitCode::SUCCESS;
+    }
+    if cli.schema_dump {
+        let schema = build_json_schema();
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&schema).unwrap_or_default()
+        );
+        return ExitCode::SUCCESS;
+    }
+
+    // Build the context
+    let mut ctx = if let Some(b) = cli.offline_bundle.as_ref().or(cfg.offline_bundle.as_ref()) {
+        match Context::from_offline_bundle(b) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("lamboot-capcheck: {}", e);
+                return ExitCode::from(7);
+            }
+        }
+    } else if let Some(r) = cli.target_root.as_ref().or(cfg.target_root.as_ref()) {
+        match Context::from_target_root(r) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("lamboot-capcheck: {}", e);
+                return ExitCode::from(7);
+            }
+        }
+    } else {
+        match Context::from_running_system() {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("lamboot-capcheck: {}", e);
+                return ExitCode::from(1);
+            }
+        }
+    };
+    ctx.invasive = cli.invasive;
+    ctx.timeout = std::time::Duration::from_secs(cli.timeout);
+
+    let effective_format = if cli.json {
+        OutputFormat::Json
+    } else if cli.format != OutputFormat::Human {
+        cli.format
+    } else if let Some(s) = cfg.format.as_deref() {
+        match s {
+            "json" => OutputFormat::Json,
+            "junit-xml" => OutputFormat::JunitXml,
+            "markdown" => OutputFormat::Markdown,
+            "csv" => OutputFormat::Csv,
+            "sarif" => OutputFormat::Sarif,
+            _ => OutputFormat::Human,
+        }
+    } else {
+        OutputFormat::Human
+    };
+    let ansi = !cli.no_color
+        && cfg.no_color != Some(true)
+        && std::env::var("NO_COLOR").is_err()
+        && std::io::stdout().is_terminal();
+
+    // Tri-state redaction:
+    //   None  → use format default (markdown: ON, others: OFF)
+    //   Some(true)  → force ON
+    //   Some(false) → force OFF (--no-redact wins)
+    let redact_pref: Option<bool> = if cli.no_redact {
+        Some(false)
+    } else if cli.redact || cfg.redact == Some(true) {
+        Some(true)
+    } else {
+        None
+    };
+    let strict = cli.strict || cfg.strict == Some(true);
+    let exit_on_fail = cli.exit_on_fail || cfg.exit_on_fail == Some(true);
+    let threads = cli
+        .threads
+        .or(cfg.threads)
+        .unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |n| n.get().min(8)));
+
+    let commands = if cli.tokens.is_empty() {
+        vec![Command::Audit]
+    } else {
+        match parse_commands(&cli.tokens) {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("lamboot-capcheck: {}", e);
+                return ExitCode::from(1);
+            }
+        }
+    };
+
+    let mut last_report: Option<lamboot_capcheck::CapcheckReport> = None;
+    let mut effective_exit: i32 = 0;
+
+    for cmd in commands {
+        match cmd {
+            Command::Audit => match lamboot_capcheck::audit_parallel(&ctx, threads) {
+                Ok(r) => {
+                    let r = apply_strict_and_lamboot(r, strict, cli.lamboot, &ctx);
+                    effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                    emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                    last_report = Some(r);
+                }
+                Err(e) => {
+                    eprintln!("lamboot-capcheck: {}", e);
+                    return ExitCode::from(e.exit_code() as u8);
+                }
+            },
+            Command::Discover { domains } => {
+                match lamboot_capcheck::discover_only(&ctx, &domains) {
+                    Ok(r) => {
+                        effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        last_report = Some(r);
+                    }
+                    Err(e) => {
+                        eprintln!("lamboot-capcheck: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                }
+            }
+            Command::Verify { domains } => match lamboot_capcheck::verify_only(&ctx, &domains) {
+                Ok(r) => {
+                    effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                    emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                    last_report = Some(r);
+                }
+                Err(e) => {
+                    eprintln!("lamboot-capcheck: {}", e);
+                    return ExitCode::from(e.exit_code() as u8);
+                }
+            },
+            Command::Check { check_name } => {
+                // Per-check granularity: parse <domain>.<check>, run the
+                // domain in verify mode, then filter results to the matching check.
+                let Some((dom_str, _)) = check_name.split_once('.') else {
+                    eprintln!(
+                        "lamboot-capcheck: `check` expects domain.check (e.g. secure-boot.cert-chain)"
+                    );
+                    effective_exit = 1;
+                    continue;
+                };
+                let Some(domain) = lamboot_capcheck::DomainName::from_cli_name(dom_str) else {
+                    eprintln!("lamboot-capcheck: unknown domain `{}`", dom_str);
+                    effective_exit = 1;
+                    continue;
+                };
+                match lamboot_capcheck::verify_only(&ctx, &[domain]) {
+                    Ok(mut r) => {
+                        for d in &mut r.domains {
+                            d.checks.retain(|c| c.name == check_name);
+                        }
+                        r.summary = lamboot_capcheck::report::ReportSummary::from_results(
+                            &r.domains,
+                            &r.quirks_matched,
+                        );
+                        effective_exit = r.summary.exit_code;
+                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        last_report = Some(r);
+                    }
+                    Err(e) => {
+                        eprintln!("lamboot-capcheck: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                }
+            }
+            Command::Help { topic } => {
+                if let Some(t) = topic {
+                    if let Some(text) = lamboot_capcheck::help::detail_help(&t) {
+                        print!("{}", text)
+                    } else {
+                        eprintln!(
+                            "lamboot-capcheck: no help entry for `{}` — try `lamboot-capcheck help`",
+                            t
+                        );
+                        return ExitCode::from(1);
+                    }
+                } else {
+                    print!("{}", lamboot_capcheck::help::full_help());
+                }
+            }
+            Command::Quirks(action) => match action {
+                QuirksAction::Match => match lamboot_capcheck::verify_only(
+                    &ctx,
+                    &[lamboot_capcheck::DomainName::DmiQuirks],
+                ) {
+                    Ok(r) => {
+                        effective_exit = r.summary.exit_code;
+                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        last_report = Some(r);
+                    }
+                    Err(e) => {
+                        eprintln!("lamboot-capcheck: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                },
+                QuirksAction::List => {
+                    let db = lamboot_capcheck::quirks::quirks_db();
+                    println!("{} quirk(s) in compiled-in database:", db.len());
+                    for q in db.all() {
+                        println!("\n  {}", q.id);
+                        println!("    severity: {}", q.severity);
+                        println!("    title:    {}", q.summary.title);
+                        println!("    one-line: {}", q.summary.one_line);
+                    }
+                }
+                QuirksAction::Validate => {
+                    let db = lamboot_capcheck::quirks::quirks_db();
+                    match db.validate() {
+                        Ok(()) => println!("OK: {} quirks validated", db.len()),
+                        Err(e) => {
+                            eprintln!("validation FAILED: {}", e);
+                            return ExitCode::from(1);
+                        }
+                    }
+                }
+                QuirksAction::DiffRuntime => {
+                    if cli.lamboot || cfg.lamboot == Some(true) {
+                        let diff =
+                            lamboot_capcheck::lamboot::quirks_mirror::diff_against_core(&ctx);
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&diff).unwrap_or_default()
+                        );
+                    } else {
+                        eprintln!("quirks --diff-runtime requires --lamboot (Layer 2 integration)");
+                        effective_exit = 1;
+                    }
+                }
+            },
+            Command::BaselineSave { path, .. } => {
+                let r = last_report
+                    .clone()
+                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                if let Err(e) = lamboot_capcheck::baseline::save(&r, &path) {
+                    eprintln!("baseline save: {}", e);
+                    return ExitCode::from(e.exit_code() as u8);
+                }
+                eprintln!("baseline saved to {}", path.display());
+            }
+            Command::BaselineDiff {
+                path,
+                exit_on_regression,
+            } => {
+                let baseline = match lamboot_capcheck::baseline::load(&path) {
+                    Ok(b) => b,
+                    Err(e) => {
+                        eprintln!("baseline load: {}", e);
+                        return ExitCode::from(1);
+                    }
+                };
+                let current = last_report
+                    .clone()
+                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                let diff = lamboot_capcheck::baseline::diff(&baseline, &current);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&diff).unwrap_or_default()
+                );
+                if exit_on_regression
+                    && matches!(
+                        diff.overall,
+                        lamboot_capcheck::baseline::DiffVerdict::Regressed
+                            | lamboot_capcheck::baseline::DiffVerdict::Mixed
+                    )
+                {
+                    effective_exit = 8;
+                }
+            }
+            Command::BaselineDiffPair {
+                a,
+                b,
+                exit_on_regression,
+            } => {
+                let a_r = match lamboot_capcheck::baseline::load(&a) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        eprintln!("baseline load {}: {}", a.display(), e);
+                        return ExitCode::from(1);
+                    }
+                };
+                let b_r = match lamboot_capcheck::baseline::load(&b) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        eprintln!("baseline load {}: {}", b.display(), e);
+                        return ExitCode::from(1);
+                    }
+                };
+                let diff = lamboot_capcheck::baseline::diff(&a_r, &b_r);
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&diff).unwrap_or_default()
+                );
+                if exit_on_regression
+                    && matches!(
+                        diff.overall,
+                        lamboot_capcheck::baseline::DiffVerdict::Regressed
+                            | lamboot_capcheck::baseline::DiffVerdict::Mixed
+                    )
+                {
+                    effective_exit = 8;
+                }
+            }
+            Command::Snapshot { bundle } => {
+                if let Err(e) = lamboot_capcheck::snapshot::capture(&ctx, &bundle) {
+                    eprintln!("snapshot capture: {}", e);
+                    return ExitCode::from(e.exit_code() as u8);
+                }
+                eprintln!("snapshot bundle written to {}", bundle.display());
+            }
+            Command::EvidenceBundle { output } => {
+                if let Err(e) = lamboot_capcheck::evidence_bundle::build(&ctx, &output) {
+                    eprintln!("evidence-bundle build: {}", e);
+                    return ExitCode::from(e.exit_code() as u8);
+                }
+                eprintln!("evidence bundle written to {}", output.display());
+            }
+            Command::Output { format, path } => {
+                if let Some(r) = &last_report {
+                    let opts = lamboot_capcheck::output::FormatterOptions {
+                        ansi,
+                        redact: resolve_redact(redact_pref, format),
+                    };
+                    let f = lamboot_capcheck::output::pick_with(format, opts);
+                    match f.format(r) {
+                        Ok(text) => write_or_print(&text, &path),
+                        Err(e) => {
+                            eprintln!("output: {}", e);
+                            return ExitCode::from(1);
+                        }
+                    }
+                } else {
+                    eprintln!("output: no prior report in this chain");
+                }
+            }
+            Command::Report { no_redact } => {
+                let report = last_report
+                    .clone()
+                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                let opts = lamboot_capcheck::output::FormatterOptions {
+                    ansi: false,
+                    redact: !no_redact, // markdown redact ON by default
+                };
+                let f = lamboot_capcheck::output::pick_with(OutputFormat::Markdown, opts);
+                match f.format(&report) {
+                    Ok(text) => write_or_print(&text, &cli.output),
+                    Err(e) => {
+                        eprintln!("report: {}", e);
+                        return ExitCode::from(1);
+                    }
+                }
+                last_report = Some(report);
+            }
+            Command::Plugins(action) => {
+                let dirs = if cli.no_plugins || cfg.no_plugins == Some(true) {
+                    Vec::new()
+                } else {
+                    let mut d = lamboot_capcheck::plugins::default_plugin_dirs();
+                    d.extend(cli.plugin_dir.iter().cloned());
+                    d.extend(cfg.plugin_dirs.iter().cloned());
+                    d
+                };
+                let (plugins, errors) = lamboot_capcheck::plugins::discover(&dirs);
+                match action {
+                    PluginsAction::List => {
+                        println!(
+                            "{}",
+                            serde_json::to_string_pretty(&serde_json::json!({
+                                "plugins": plugins.iter().map(|p| serde_json::json!({
+                                    "name": p.manifest.name,
+                                    "version": p.manifest.version,
+                                    "summary": p.manifest.summary,
+                                    "path": p.path.display().to_string(),
+                                })).collect::<Vec<_>>(),
+                                "errors": errors,
+                            }))
+                            .unwrap_or_default()
+                        );
+                    }
+                    PluginsAction::Describe { name } => {
+                        if let Some(p) = plugins.iter().find(|p| p.manifest.name == name) {
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&p.manifest).unwrap_or_default()
+                            );
+                        } else {
+                            eprintln!("plugins: no plugin named `{}` found", name);
+                            effective_exit = 1;
+                        }
+                    }
+                    PluginsAction::Exec { name } => {
+                        if let Some(p) = plugins.iter().find(|p| p.manifest.name == name) {
+                            let stdin = serde_json::json!({
+                                "context": {
+                                    "target_root": ctx.target_root.display().to_string(),
+                                    "mode": format!("{:?}", ctx.mode),
+                                }
+                            });
+                            match lamboot_capcheck::plugins::execute(&p.path, &stdin.to_string()) {
+                                Ok(v) => println!(
+                                    "{}",
+                                    serde_json::to_string_pretty(&v).unwrap_or_default()
+                                ),
+                                Err(e) => {
+                                    eprintln!("plugins exec: {}", e);
+                                    effective_exit = 1;
+                                }
+                            }
+                        } else {
+                            eprintln!("plugins: no plugin named `{}` found", name);
+                            effective_exit = 1;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let _ = PathBuf::new();
+    ExitCode::from(effective_exit as u8)
+}
+
+fn pick_exit(summary_exit: i32, exit_on_fail: bool, r: &lamboot_capcheck::CapcheckReport) -> i32 {
+    if exit_on_fail
+        && r.domains.iter().any(|d| {
+            d.checks
+                .iter()
+                .any(|c| c.status == lamboot_capcheck::Status::Fail)
+        })
+    {
+        return 8.max(summary_exit);
+    }
+    summary_exit
+}
+
+#[cfg(feature = "lamboot-integration")]
+fn apply_strict_and_lamboot(
+    mut r: lamboot_capcheck::CapcheckReport,
+    strict: bool,
+    lamboot: bool,
+    ctx: &Context,
+) -> lamboot_capcheck::CapcheckReport {
+    if strict {
+        for d in &mut r.domains {
+            for c in &mut d.checks {
+                if c.status == lamboot_capcheck::Status::Warn {
+                    c.status = lamboot_capcheck::Status::Fail;
+                }
+            }
+        }
+        r.summary =
+            lamboot_capcheck::report::ReportSummary::from_results(&r.domains, &r.quirks_matched);
+    }
+    if lamboot {
+        let _ = lamboot_capcheck::lamboot::assess(ctx, &r);
+        // Verdict is embedded in the report by future schema v2; for now,
+        // emit it to stderr at info-level.
+        eprintln!("LamBoot verdict computed (--lamboot)");
+    }
+    r
+}
+
+#[cfg(not(feature = "lamboot-integration"))]
+fn apply_strict_and_lamboot(
+    mut r: lamboot_capcheck::CapcheckReport,
+    strict: bool,
+    _lamboot: bool,
+    _ctx: &Context,
+) -> lamboot_capcheck::CapcheckReport {
+    if strict {
+        for d in &mut r.domains {
+            for c in &mut d.checks {
+                if c.status == lamboot_capcheck::Status::Warn {
+                    c.status = lamboot_capcheck::Status::Fail;
+                }
+            }
+        }
+        r.summary =
+            lamboot_capcheck::report::ReportSummary::from_results(&r.domains, &r.quirks_matched);
+    }
+    r
+}
+
+fn build_json_schema() -> serde_json::Value {
+    serde_json::json!({
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "lamboot-capcheck CapcheckReport schema v1",
+        "type": "object",
+        "required": ["schema_version", "capcheck_version", "generated_at", "system", "domains", "summary"],
+        "properties": {
+            "schema_version": { "type": "integer", "const": 1 },
+            "capcheck_version": { "type": "string" },
+            "lamboot_tools_umbrella_version": { "type": "string" },
+            "generated_at": { "type": "string", "format": "date-time" },
+            "system": {
+                "type": "object",
+                "properties": {
+                    "manufacturer": { "type": ["string", "null"] },
+                    "product": { "type": ["string", "null"] },
+                    "bios_vendor": { "type": ["string", "null"] },
+                    "bios_version": { "type": ["string", "null"] },
+                    "boot_mode": { "type": "string", "enum": ["uefi", "bios", "unknown"] },
+                    "hypervisor": { "type": ["string", "null"] },
+                    "kernel_release": { "type": ["string", "null"] },
+                    "hostname": { "type": ["string", "null"] },
+                    "host_uuid": { "type": ["string", "null"] },
+                    "bios_date": { "type": ["string", "null"] }
+                }
+            },
+            "domains": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "required": ["name", "status", "checks"],
+                    "properties": {
+                        "name": { "type": "string" },
+                        "status": { "type": "string", "enum": ["pass", "warn", "fail", "info", "skip", "error"] },
+                        "checks": { "type": "array" }
+                    }
+                }
+            },
+            "quirks_matched": { "type": "array" },
+            "summary": {
+                "type": "object",
+                "properties": {
+                    "exit_code": { "type": "integer" }
+                }
+            },
+            "command": { "type": ["string", "null"] }
+        }
+    })
+}
+
+fn emit_report(
+    report: &lamboot_capcheck::CapcheckReport,
+    format: OutputFormat,
+    ansi: bool,
+    redact_pref: Option<bool>,
+    output: &Option<PathBuf>,
+) {
+    let opts = lamboot_capcheck::output::FormatterOptions {
+        ansi,
+        redact: resolve_redact(redact_pref, format),
+    };
+    let f = lamboot_capcheck::output::pick_with(format, opts);
+    match f.format(report) {
+        Ok(text) => write_or_print(&text, output),
+        Err(e) => eprintln!("lamboot-capcheck: format error: {}", e),
+    }
+}
+
+fn resolve_redact(pref: Option<bool>, format: OutputFormat) -> bool {
+    match pref {
+        Some(v) => v,
+        None => lamboot_capcheck::output::format_default_redact(format),
+    }
+}
+
+fn write_or_print(text: &str, output: &Option<PathBuf>) {
+    if let Some(p) = output {
+        if let Err(e) = std::fs::write(p, text) {
+            eprintln!("lamboot-capcheck: write {}: {}", p.display(), e);
+        }
+    } else {
+        print!("{}", text);
+    }
+}

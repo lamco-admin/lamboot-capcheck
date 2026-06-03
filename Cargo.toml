@@ -1,0 +1,127 @@
+# Copyright 2025-2026 Lamco Development LLC
+#
+# Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+# https://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+# <LICENSE-MIT or https://opensource.org/licenses/MIT>, at your option.
+
+[package]
+name = "lamboot-capcheck"
+version = "0.1.0"
+edition = "2024"
+# 1.88, not 1.85 like the libraries: the patched `time` (RUSTSEC-2026-0009 fix,
+# >=0.3.47, pulled via x509-parser) requires Rust 1.88.
+rust-version = "1.88"
+authors = [
+    "Greg Lamberson <greg@lamco.io>",
+    "Lamco Development LLC <office@lamco.io>",
+]
+license = "MIT OR Apache-2.0"
+description = "Firmware/BIOS capability detection and verification tool. Discovers what the firmware claims, verifies what holds up, matches against a curated quirks database. Bootloader-focused and vendor-neutral."
+repository = "https://github.com/lamco-admin/lamboot-capcheck"
+homepage = "https://lamco.ai/products/lamboot/"
+readme = "README.md"
+keywords = ["uefi", "firmware", "secure-boot", "bootloader", "audit"]
+categories = ["command-line-utilities", "filesystem", "hardware-support"]
+include = [
+    "src/**/*.rs",
+    "quirks.d/**/*.toml",
+    "README.md",
+    "ROADMAP.md",
+    "CHANGELOG.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE",
+]
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }
+hex = "0.4"
+regex = "1.11"
+sha2 = "0.10"
+
+# Optional / feature-gated below
+smbios-lib = { version = "0.9", optional = true }
+x509-parser = { version = "0.17", optional = true }
+
+[dev-dependencies]
+pretty_assertions = "1.4"
+tempfile = "3.14"
+walkdir = "2.5"
+
+[features]
+default = ["smbios", "x509", "lamboot-integration"]
+smbios = ["dep:smbios-lib"]
+x509 = ["dep:x509-parser"]
+# LamBoot-specific add-ons. Default-on today; the publish-prep decision (see
+# ROADMAP.md) is whether a vendor-neutral published tool should default this off.
+lamboot-integration = []
+# TPM 2.0 deep coverage via tss-esapi (C dep). Off in v0.1; planned later.
+tpm = []
+
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
+[badges]
+maintenance = { status = "actively-developed" }
+
+[lib]
+name = "lamboot_capcheck"
+path = "src/lib.rs"
+
+[[bin]]
+name = "lamboot-capcheck"
+path = "src/bin/lamboot-capcheck.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[lints.clippy]
+pedantic = { priority = -1, level = "deny" }
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+return_self_not_must_use = "allow"
+doc_markdown = "allow"
+items_after_statements = "allow"
+too_many_lines = "allow"
+similar_names = "allow"
+needless_pass_by_value = "allow"
+uninlined_format_args = "allow"
+
+# Firmware/byte work: numeric casts and dense constants are pervasive and
+# deliberate when decoding SMBIOS/ACPI/UEFI structures.
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+cast_lossless = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+unreadable_literal = "allow"
+
+# Pragmatic style allows for this codebase.
+match_same_arms = "allow"
+ref_option = "allow"
+manual_let_else = "allow"
+struct_excessive_bools = "allow"
+
+# Low-value default lints in firmware-probing code; tracked, not chased.
+manual_checked_ops = "allow"
+doc_lazy_continuation = "allow"
+field_reassign_with_default = "allow"
+doc_link_with_quotes = "allow"
+unnecessary_wraps = "allow"
+default_constructed_unit_structs = "allow"
+verbose_bit_mask = "allow"
+struct_field_names = "allow"
+default_trait_access = "allow"
+case_sensitive_file_extension_comparisons = "allow"
+semicolon_if_nothing_returned = "allow"

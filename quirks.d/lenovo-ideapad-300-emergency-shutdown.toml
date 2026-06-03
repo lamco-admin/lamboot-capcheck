@@ -1,0 +1,44 @@
+id = "lenovo-ideapad-300-emergency-shutdown"
+schema_version = 1
+severity = "critical"
+doc_url = "https://lamboot.dev/quirks/lenovo-ideapad-300-emergency-shutdown"
+
+[match]
+dmi_sys_vendor = "LENOVO"
+dmi_product_name_pattern = "^(?:80M|80Q|80R)"
+
+[summary]
+title = "Lenovo IdeaPad 300/300S emergency-shutdown on UEFI variable delete"
+one_line = "Deleting any UEFI variable triggers a thermal-protection shutdown on these IdeaPad SKUs (firmware EC bug)."
+
+[details]
+narrative = """
+Lenovo IdeaPad 300-15IBR (80M3), 300-14ISK (80Q6), 300S-11IBR (80KU)
+and several 80R-prefixed siblings (firmware ECP04WW through ECP06WW)
+trigger an immediate emergency shutdown when a UEFI variable is
+deleted via SetVariable(DataSize=0). The EC misinterprets the resulting
+SMI as a critical thermal event. This breaks any tool that cleans up
+stale UEFI variables — including some efivarfs-rm operations and the
+nvram-round-trip probe.
+
+This is the well-known 2016 "removing variables bricks the firmware"
+class of bug; on this hardware family the failure mode is a power-off
+rather than a full brick.
+"""
+
+[impact]
+bootloader_affected = ["lamboot", "grub2"]
+boot_phases_affected = ["runtime-services"]
+user_visible_symptom = "System immediately powers off when running efibootmgr -b NNNN -B (or any variable-delete operation)."
+
+[remediation]
+workaround = "Do NOT run `efibootmgr -b -B`, `efi-updatevar -d`, or capcheck `--invasive` on this hardware. lamboot-capcheck blocks the nvram-round-trip probe automatically when this quirk matches."
+manual_mitigation = "If you must clean up stale Boot#### entries, flash a Lenovo firmware update first (ECP07WW+ resolved the EC SMI handling)."
+permanent_fix = "Lenovo BIOS ECP07WW (2017-04) and later."
+
+[sources]
+issue_tracker = "kernel.org/Bugzilla #198495 / Lenovo Forum 'IdeaPad 80M3 shutdown'"
+
+[verification]
+discovery_signal = "DMI sys_vendor=LENOVO AND product_name starts with one of 80M/80Q/80R"
+verification_method = "static-match — invasive probe gated"

@@ -73,6 +73,19 @@ if [[ "${TARGET}" == *musl* ]]; then
     fi
 fi
 
+# ── Third-party license notices ─────────────────────────────────────────
+# MIT/Apache require carrying dependency notices in binary distributions, and
+# distro packaging hard-requires it. Generated from the lockfile via cargo-about.
+NOTICES="${REPO_ROOT}/THIRD_PARTY_NOTICES.md"
+if command -v cargo-about >/dev/null 2>&1; then
+    ( cd "${REPO_ROOT}" && cargo about generate about.hbs --all-features > "${NOTICES}" ) \
+        || fail "cargo about generate failed (refine about.toml if a dep license is rejected)"
+    ok "Generated THIRD_PARTY_NOTICES.md"
+else
+    warn "cargo-about not found ('cargo install cargo-about'); reusing existing THIRD_PARTY_NOTICES.md"
+    [[ -f "${NOTICES}" ]] || fail "no cargo-about and no committed THIRD_PARTY_NOTICES.md to ship"
+fi
+
 # ── Package ─────────────────────────────────────────────────────────────
 
 rm -rf "${BUILD_DIR}"
@@ -89,7 +102,7 @@ cp "${BIN_PATH}" "${ARTIFACT_BIN}"
 STAGE="${BUILD_DIR}/stage"
 mkdir -p "${STAGE}"
 cp "${BIN_PATH}" "${STAGE}/lamboot-capcheck"
-for lic in LICENSE-MIT LICENSE-APACHE; do
+for lic in LICENSE-MIT LICENSE-APACHE THIRD_PARTY_NOTICES.md; do
     [[ -f "${REPO_ROOT}/${lic}" ]] && cp "${REPO_ROOT}/${lic}" "${STAGE}/"
 done
 

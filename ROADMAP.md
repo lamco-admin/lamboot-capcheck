@@ -14,10 +14,13 @@ It is **not yet a finished 1.0**. This file records the direction.
   matching, report building, output formatters, `verify/` checks, install-hint
   derivation, CLI parsing) should have direct unit tests. Grow the
   `tests/fixtures/` corpus with real machines across vendors.
-- **`lamboot-integration` default.** Today it is a default-on feature
-  (`src/lamboot/`: derives `lamboot-install` flags from a report). For a
-  vendor-neutral published tool, the open decision is whether to default it
-  **off** (core audit for everyone; lamboot install-hints opt-in).
+- **Distribution / attribution.** Binary releases and distro packages must
+  carry a `THIRD_PARTY_NOTICES.md` aggregating dependency license texts (MIT and
+  Apache-2.0 both require it in binary distributions — a hard packaging
+  requirement on most distros). Generated from the lockfile by `cargo-about`
+  (`about.toml` + `about.hbs`) and refreshed in `publish/build-capcheck-binary.sh`.
+  capcheck's own code needs no upstream attribution — it is original work, not a
+  fork.
 - **TPM 2.0 deep coverage** (`tpm` feature) via `tss-esapi`: TPM2_Quote / NV
   index work. Today the `tpm2` domain runs a narrow in-house client
   (GetCapability + PCR_Read).

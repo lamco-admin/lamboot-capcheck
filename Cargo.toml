@@ -56,7 +56,9 @@ tempfile = "3.14"
 walkdir = "2.5"
 
 [features]
-default = ["smbios", "x509", "lamboot-integration"]
+# Vendor-neutral core by default. lamboot-integration (lamboot-install hint
+# derivation) is opt-in, so `cargo install lamboot-capcheck` is firmware-neutral.
+default = ["smbios", "x509"]
 smbios = ["dep:smbios-lib"]
 x509 = ["dep:x509-parser"]
 # LamBoot-specific add-ons. Default-on today; the publish-prep decision (see

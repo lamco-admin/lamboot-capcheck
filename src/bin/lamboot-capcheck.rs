@@ -266,6 +266,7 @@ fn main() -> ExitCode {
                     }
                 }
                 QuirksAction::DiffRuntime => {
+                    #[cfg(feature = "lamboot-integration")]
                     if cli.lamboot || cfg.lamboot == Some(true) {
                         let diff =
                             lamboot_capcheck::lamboot::quirks_mirror::diff_against_core(&ctx);
@@ -275,6 +276,13 @@ fn main() -> ExitCode {
                         );
                     } else {
                         eprintln!("quirks --diff-runtime requires --lamboot (Layer 2 integration)");
+                        effective_exit = 1;
+                    }
+                    #[cfg(not(feature = "lamboot-integration"))]
+                    {
+                        eprintln!(
+                            "quirks --diff-runtime requires the `lamboot-integration` feature"
+                        );
                         effective_exit = 1;
                     }
                 }

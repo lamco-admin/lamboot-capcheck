@@ -128,7 +128,7 @@ a glibc-linked binary native to your distro, install via your distro's
 package manager (Copr lamco/lamboot-tools on RPM-family, PPA
 ppa:lamco/lamboot-tools on Ubuntu).
 
-Source: https://github.com/lamco-admin/lamboot-tools
+Source: https://github.com/lamco-admin/lamboot-capcheck
 EOF
 
 tar -C "${STAGE}" -czf "${ARTIFACT_TAR}" "."

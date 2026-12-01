@@ -52,7 +52,7 @@ impl Formatter for SarifFormatter {
                 _ => "note",
             };
             results.push(json!({
-                "ruleId": format!("capcheck.quirks"),
+                "ruleId": "capcheck.quirks",
                 "level": level,
                 "message": {
                     "text": format!("[{}] {}", q.id, q.one_line),

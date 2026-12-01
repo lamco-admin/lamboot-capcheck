@@ -97,6 +97,9 @@ impl CapabilityDomain for AcpiDomain {
         let mut good: Vec<String> = Vec::new();
         let mut bad: Vec<String> = Vec::new();
         for tbl in &tables {
+            if !has_checksum_field(&tbl.name) {
+                continue;
+            }
             if let Ok(bytes) = std::fs::read(&tbl.path) {
                 let sum: u32 = bytes.iter().map(|b| u32::from(*b)).sum();
                 if (sum & 0xFF) == 0 {
@@ -241,6 +244,15 @@ impl CapabilityDomain for AcpiDomain {
 struct AcpiTable {
     name: String,
     path: PathBuf,
+}
+
+/// Whether an ACPI table carries the standard header's checksum byte. FACS
+/// does not: its header is signature, length and hardware signature (ACPI
+/// 6.5 §5.2.10), and the OS writes its waking vector and global lock, so its
+/// bytes never summed to zero by design. Summing it reported a firmware bug
+/// on every healthy machine. Linux names repeated tables `SSDT1`, `SSDT2`.
+fn has_checksum_field(table_name: &str) -> bool {
+    !table_name.starts_with("FACS")
 }
 
 fn enumerate_tables(ctx: &Context) -> Vec<AcpiTable> {
@@ -462,4 +474,17 @@ fn parse_tpm2(bytes: &[u8]) -> serde_json::Value {
         "control_area_addr": format!("{:#x}", control_area),
         "start_method": start_method,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_checksum_field;
+
+    #[test]
+    fn facs_is_not_checksummed() {
+        assert!(!has_checksum_field("FACS"));
+        assert!(has_checksum_field("FACP"));
+        assert!(has_checksum_field("DSDT"));
+        assert!(has_checksum_field("SSDT1"));
+    }
 }

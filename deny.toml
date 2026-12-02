@@ -4,6 +4,11 @@
 [advisories]
 db-path = "~/.cargo/advisory-db"
 db-urls = ["https://github.com/rustsec/advisory-db"]
+# chrono was declared unmaintained (RUSTSEC-2026-0543). It isn't a
+# vulnerability, and the fix is a move to `time` or `jiff` for the three
+# `captured_at` timestamps, which changes serialized output and wants its own
+# change. Remove this entry when that is done.
+ignore = ["RUSTSEC-2026-0543"]
 
 [licenses]
 # capcheck (MIT OR Apache-2.0) + its dependency tree (clap, serde, smbios-lib,

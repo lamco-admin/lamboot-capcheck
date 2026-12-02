@@ -4,6 +4,13 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2]
+
+### Changed
+- Dropped the `anyhow` dependency. Nothing used it, and a security advisory
+  against it (unsoundness in `Error::downcast_mut`) failed the dependency
+  audit.
+
 ## [0.1.1]
 
 ### Fixed

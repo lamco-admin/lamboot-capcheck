@@ -6,7 +6,7 @@
 
 [package]
 name = "lamboot-capcheck"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 # 1.88, not 1.85 like the libraries: the patched `time` (RUSTSEC-2026-0009 fix,
 # >=0.3.47, pulled via x509-parser) requires Rust 1.88.
@@ -38,7 +38,6 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 toml = "0.8"
 thiserror = "1.0"
-anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "serde"] }

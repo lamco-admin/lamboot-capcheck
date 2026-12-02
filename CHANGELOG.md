@@ -4,6 +4,13 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1]
+
+### Fixed
+- The ACPI checksum check no longer fails on every machine. It summed FACS,
+  a table that has no checksum field, reported `FACS: 0x5d` as a firmware
+  bug, and made the tool exit 8 on a healthy system.
+
 ## [0.1.0]
 
 Initial standalone release, extracted from the `lamboot-tools` workspace into its

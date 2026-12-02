@@ -127,7 +127,7 @@ fn missing_os_release_yields_none() {
     let root = root_with(&[]);
     let ctx = Context::from_target_root(root.path()).unwrap();
     assert!(ctx.os_release_id().is_none());
-    assert!(ctx.os_release_id_like().is_empty());
+    assert_eq!(ctx.os_release_id_like(), [] as [String; 0]);
 }
 
 // ── Context path handling ─────────────────────────────────────────────────

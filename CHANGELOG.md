@@ -4,6 +4,13 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4]
+
+### Changed
+- Dependencies moved to their current major versions: thiserror 2, toml 1,
+  sha2 0.11 and x509-parser 0.18. Distributions carry these, so the crate
+  builds against their packages unpatched. No change in behaviour.
+
 ## [0.1.3]
 
 First release on crates.io.

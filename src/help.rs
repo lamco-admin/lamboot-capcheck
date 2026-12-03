@@ -1,4 +1,4 @@
-//! Static help registry — the rdpdo dual-inline-help architectural pattern,
+//! Static help registry - the rdpdo dual-inline-help architectural pattern,
 //! translated to lamboot-capcheck.
 //!
 //! Single source of truth for every subcommand / domain / check's
@@ -178,11 +178,11 @@ pub fn after_help_text() -> String {
     out
 }
 
-/// Full registry — every entry with summary + syntax + first example.
+/// Full registry - every entry with summary + syntax + first example.
 /// What `lamboot-capcheck help` prints.
 pub fn full_help() -> String {
     let mut out = String::new();
-    out.push_str("lamboot-capcheck — firmware/BIOS capability detection + verification\n\n");
+    out.push_str("lamboot-capcheck - firmware/BIOS capability detection + verification\n\n");
     out.push_str(
         "Inline help registry. Every subcommand, domain, and named check is listed.\n\
          Use `lamboot-capcheck help <name>` for a deep-dive on any entry.\n",

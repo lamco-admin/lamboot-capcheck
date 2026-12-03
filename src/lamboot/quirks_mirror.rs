@@ -1,6 +1,6 @@
 //! Layer 2: diff capcheck's quirks DB against lamboot-core's
 //! `firmware_quirks` table. The lamboot-core registry lives in
-//! `~/lamboot-dev/src/firmware_quirks.rs` (compiled into the bootloader).
+//! LamBoot's `firmware_quirks.rs` (compiled into the bootloader).
 //! capcheck cannot directly read the bootloader; this module reads a
 //! JSON manifest emitted from the bootloader build (path is
 //! `/usr/share/lamboot/firmware-quirks.json` after a normal package install)

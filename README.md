@@ -17,7 +17,7 @@ tooling, CI hardware validation, and fleet compliance.
 cargo install lamboot-capcheck
 ```
 
-Requires Rust 1.88+. Linux only — it reads `/sys`, `/proc`, the ESP, and (with
+Requires Rust 1.88+. Linux only: It reads `/sys`, `/proc`, the ESP, and (with
 `--invasive`) UEFI runtime variables.
 
 ## Usage
@@ -61,7 +61,7 @@ Reports support output **redaction**, portable **evidence bundles**, and
 | `smbios` | yes | SMBIOS/DMI decoding (`smbios-lib`) |
 | `x509` | yes | Secure Boot certificate parsing (`x509-parser`) |
 | `lamboot-integration` | **no** | LamBoot-specific add-ons (derives `lamboot-install` flags from a report). Opt-in, so the default build is vendor-neutral. |
-| `tpm` | no | Deep TPM 2.0 coverage via `tss-esapi` (planned — see ROADMAP) |
+| `tpm` | no | Deep TPM 2.0 coverage via `tss-esapi` (planned, see ROADMAP) |
 
 ## Status
 

@@ -1,4 +1,4 @@
-//! Domain 11: hypervisor — SMBIOS vs CPUID vs DMI three-way cross-check.
+//! Domain 11: hypervisor - SMBIOS vs CPUID vs DMI three-way cross-check.
 
 use serde_json::json;
 

@@ -1,4 +1,4 @@
-//! SARIF 2.1.0 formatter — for ingestion by GitHub Code Scanning,
+//! SARIF 2.1.0 formatter - for ingestion by GitHub Code Scanning,
 //! Defender for DevOps, and other security platforms.
 //!
 //! Maps lamboot-capcheck checks → SARIF results:
@@ -31,7 +31,7 @@ impl Formatter for SarifFormatter {
                 "id": format!("capcheck.{}", d.name),
                 "name": d.name.to_string(),
                 "shortDescription": { "text": format!("lamboot-capcheck domain: {}", d.name) },
-                "fullDescription": { "text": format!("Capability domain '{}' — see lamboot-capcheck help {}", d.name, d.name) },
+                "fullDescription": { "text": format!("Capability domain '{}' - see lamboot-capcheck help {}", d.name, d.name) },
                 "defaultConfiguration": { "level": "note" },
                 "properties": {
                     "category": "firmware-capability",

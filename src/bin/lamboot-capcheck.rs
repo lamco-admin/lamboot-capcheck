@@ -1,7 +1,7 @@
 //! `lamboot-capcheck` binary.
 //!
 //! Thin CLI wrapper: parse arguments via clap, dispatch chained subcommands,
-//! render output, exit with the canonical exit code (per SDS-8 §4.6).
+//! render output, exit with the canonical exit code.
 
 use std::io::IsTerminal;
 use std::path::PathBuf;
@@ -221,7 +221,7 @@ fn main() -> ExitCode {
                         print!("{}", text)
                     } else {
                         eprintln!(
-                            "lamboot-capcheck: no help entry for `{}` — try `lamboot-capcheck help`",
+                            "lamboot-capcheck: no help entry for `{}` - try `lamboot-capcheck help`",
                             t
                         );
                         return ExitCode::from(1);

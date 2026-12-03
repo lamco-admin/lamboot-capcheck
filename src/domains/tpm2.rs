@@ -1,11 +1,11 @@
-//! Domain 5: TPM 2.0 — presence + GetCapability + PCR 0-7 read.
+//! Domain 5: TPM 2.0 - presence + GetCapability + PCR 0-7 read.
 //!
 //! Pure-Rust narrow TPM2 client. No `tss-esapi` C dep. Covers exactly the
 //! two commands an auditor needs:
 //!
-//!   - TPM2_GetCapability(PROPERTIES_FIXED) — manufacturer, family,
+//!   - TPM2_GetCapability(PROPERTIES_FIXED) - manufacturer, family,
 //!     revision, max command size, supported algorithms, supported PCR banks
-//!   - TPM2_PCR_Read(SHA-256, PCRs 0..7) — boot measurement state
+//!   - TPM2_PCR_Read(SHA-256, PCRs 0..7) - boot measurement state
 //!
 //! Reference: TCG TPM 2.0 Library Part 3 (Commands) §17.1, §22.4.
 //!
@@ -16,7 +16,7 @@
 //!     u32 command_code / response_code
 //!
 //! Read/write is via /dev/tpmrm0 (resource manager, kernel multiplexes
-//! sessions) or /dev/tpm0 (raw access). We prefer tpmrm0 — same file
+//! sessions) or /dev/tpm0 (raw access). We prefer tpmrm0 - same file
 //! descriptor semantics, kernel reserves TPM resources, doesn't block us
 //! out of in-progress sessions.
 
@@ -72,7 +72,7 @@ impl CapabilityDomain for Tpm2Domain {
             };
         }
 
-        // /sys/class/tpm/tpm* — kernel-side TPM info
+        // /sys/class/tpm/tpm* - kernel-side TPM info
         let mut tpms: Vec<String> = Vec::new();
         let mut tpm_versions: Vec<String> = Vec::new();
         if let Ok(rd) = std::fs::read_dir(ctx.path("/sys/class/tpm")) {
@@ -133,7 +133,7 @@ impl CapabilityDomain for Tpm2Domain {
                     CheckResult::pass(
                         "tpm.get-capability",
                         format!(
-                            "TPM2_GetCapability OK — manufacturer: {}, family: {}, revision: {}",
+                            "TPM2_GetCapability OK - manufacturer: {}, family: {}, revision: {}",
                             props.manufacturer.as_deref().unwrap_or("?"),
                             props.family.as_deref().unwrap_or("?"),
                             props
@@ -163,7 +163,7 @@ impl CapabilityDomain for Tpm2Domain {
             }
         }
 
-        // ── TPM2_GetCapability(TPM_CAP_PCRS) — supported PCR banks ──
+        // ── TPM2_GetCapability(TPM_CAP_PCRS) - supported PCR banks ──
         match tpm2_get_pcr_banks(&tpm_path) {
             Ok(banks) => {
                 let bank_labels: Vec<&'static str> = banks.iter().map(|a| alg_label(*a)).collect();

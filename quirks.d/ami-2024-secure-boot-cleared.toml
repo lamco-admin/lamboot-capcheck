@@ -26,7 +26,7 @@ correct state" because PK got reset to Setup Mode while db is empty.
 [impact]
 bootloader_affected = ["lamboot", "grub2", "shim", "systemd-boot"]
 boot_phases_affected = ["bootloader-verification"]
-user_visible_symptom = "After BIOS update, system refuses to boot — 'Image verification failed' or 'MokSBState' errors."
+user_visible_symptom = "After BIOS update, system refuses to boot - 'Image verification failed' or 'MokSBState' errors."
 
 [remediation]
 workaround = "Re-enroll PK/KEK from BIOS Setup → Boot → Secure Boot → Reset to Defaults; then reboot."

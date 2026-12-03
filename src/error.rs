@@ -1,4 +1,4 @@
-//! Error types per SDS-8 §19.
+//! Error types
 //!
 //! `CapcheckError` is a closed enum (no `#[non_exhaustive]`) so consumers
 //! can `match` exhaustively against current variants. Adding a variant is
@@ -19,7 +19,7 @@ pub enum CapcheckError {
         source: std::io::Error,
     },
 
-    #[error("Required input not available: {what} — try --offline-bundle")]
+    #[error("Required input not available: {what} - try --offline-bundle")]
     InputUnavailable { what: String },
 
     #[error("Invalid efivars data at {path}: {detail}")]
@@ -52,7 +52,7 @@ pub enum CapcheckError {
 }
 
 impl CapcheckError {
-    /// Map an error variant to the canonical exit code per SDS-8 §4.6.
+    /// Map an error variant to the canonical exit code
     pub fn exit_code(&self) -> i32 {
         match self {
             Self::Io { .. } => 1,

@@ -1,4 +1,4 @@
-//! `lamboot-capcheck` — firmware/BIOS capability detection + verification.
+//! `lamboot-capcheck` - firmware/BIOS capability detection + verification.
 //!
 //! A vendor-neutral library + CLI that probes a host's firmware/platform across
 //! many boot-relevant domains (Secure Boot, shim/MOK, TPM2, ACPI, UEFI runtime,

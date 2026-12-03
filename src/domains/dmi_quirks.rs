@@ -1,4 +1,4 @@
-//! Domain 12: dmi-quirks — match DMI fingerprint against compiled-in quirks DB.
+//! Domain 12: dmi-quirks - match DMI fingerprint against compiled-in quirks DB.
 
 use serde_json::json;
 

@@ -48,7 +48,7 @@ pub fn run(ctx: &Context) -> CheckResult {
                 Status::Pass
             };
             let human = format!(
-                "ESP {} — {} MiB total, {} MiB used, {} MiB free",
+                "ESP {} - {} MiB total, {} MiB used, {} MiB free",
                 mp,
                 s.total_bytes / (1024 * 1024),
                 s.used_bytes / (1024 * 1024),
@@ -69,7 +69,7 @@ pub fn run(ctx: &Context) -> CheckResult {
             }));
             if status != Status::Pass {
                 res = res.with_remediation(
-                    "Free up space on the ESP — remove old kernels via the distro tool (e.g. `dnf autoremove`, `apt autoremove`) or hand-delete stale entries under /boot/efi/loader/entries.",
+                    "Free up space on the ESP - remove old kernels via the distro tool (e.g. `dnf autoremove`, `apt autoremove`) or hand-delete stale entries under /boot/efi/loader/entries.",
                 );
                 // proxmox-boot-tool clean is the cleanest action when present
                 if ctx.exists("/usr/sbin/proxmox-boot-tool") {

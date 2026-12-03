@@ -1,4 +1,4 @@
-//! Subprocess plugin discovery + execution per SDS-8 §14.
+//! Subprocess plugin discovery + execution
 //!
 //! A plugin is an executable file in a configured plugin directory
 //! whose name starts with `capcheck-`. The discovery contract is:
@@ -60,7 +60,7 @@ pub struct DiscoveredPlugin {
 }
 
 /// Walk `dirs` and collect plugins. Plugins whose `--describe` invocation
-/// fails or returns invalid JSON are silently skipped — they will appear
+/// fails or returns invalid JSON are silently skipped - they will appear
 /// in `errors`.
 pub fn discover(dirs: &[PathBuf]) -> (Vec<DiscoveredPlugin>, BTreeMap<PathBuf, String>) {
     let mut found = Vec::new();

@@ -1,4 +1,4 @@
-//! Domain 4: shim-mok — shim presence + SBAT entries + MOK list state.
+//! Domain 4: shim-mok - shim presence + SBAT entries + MOK list state.
 //!
 //! Full EFI_SIGNATURE_LIST + EFI_SIGNATURE_DATA parsing per UEFI Spec
 //! 2.10 §32.4.1. Reads MokListRT, MokListXRT, MokListTrustedRT, SbatLevelRT
@@ -92,7 +92,7 @@ impl CapabilityDomain for ShimMokDomain {
             });
         }
 
-        // SbatLevelRT — CSV-like text, not an EFI_SIGNATURE_LIST
+        // SbatLevelRT - CSV-like text, not an EFI_SIGNATURE_LIST
         let sbat_path = format!("/sys/firmware/efi/efivars/SbatLevelRT-{}", SHIM_GUID);
         if let Ok(raw) = ctx.read_bytes(&sbat_path) {
             if raw.len() > 4 {
@@ -121,7 +121,7 @@ impl CapabilityDomain for ShimMokDomain {
             ));
         }
 
-        // shim binary version detection — look for shim*.efi on ESP
+        // shim binary version detection - look for shim*.efi on ESP
         let mut shim_versions: Vec<(String, String)> = Vec::new();
         for esp_root in &["/boot/efi", "/efi"] {
             for distro_dir in [
@@ -179,7 +179,7 @@ impl CapabilityDomain for ShimMokDomain {
                     if bug_matches.is_empty() {
                         ".".to_string()
                     } else {
-                        format!(" — {} known issue(s)", bug_matches.len())
+                        format!(" - {} known issue(s)", bug_matches.len())
                     }
                 ),
             });
@@ -215,7 +215,7 @@ impl CapabilityDomain for ShimMokDomain {
             }
             (Some(_), None) => json!({
                 "method": "mok-db-consistency",
-                "note": "MokList not present, MokListRT present — runtime-only state",
+                "note": "MokList not present, MokListRT present - runtime-only state",
             }),
             (None, _) => json!({
                 "method": "mok-db-consistency",
@@ -323,7 +323,7 @@ fn parse_signature_lists(payload: &[u8]) -> ParsedSigLists {
             out.sha256_count += entry_count as usize;
         }
 
-        // Extract per-entry data — for X.509, parse a small subject/issuer summary
+        // Extract per-entry data - for X.509, parse a small subject/issuer summary
         let entries_start = off + 28 + header_size as usize;
         for i in 0..entry_count {
             let entry_off = entries_start + (i * sig_size) as usize;

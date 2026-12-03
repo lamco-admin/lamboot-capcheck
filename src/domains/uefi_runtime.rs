@@ -1,4 +1,4 @@
-//! Domain 2: uefi-runtime — EFI System Table revision + Runtime Services
+//! Domain 2: uefi-runtime - EFI System Table revision + Runtime Services
 //! revision + (opt-in --invasive) NVRAM round-trip.
 
 use serde_json::json;

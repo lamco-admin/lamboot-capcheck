@@ -2,7 +2,7 @@
 //! schema-v1 invariants of the resulting report.
 //!
 //! These tests are the regression net for "did we accidentally break the
-//! report format?" — they run against deterministic checked-in inputs.
+//! report format?" - they run against deterministic checked-in inputs.
 
 use lamboot_capcheck::{Context, audit};
 

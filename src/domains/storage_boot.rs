@@ -1,4 +1,4 @@
-//! Domain 7: storage-boot — partition tables + ESP + BLS entries + PE32+ loaders.
+//! Domain 7: storage-boot - partition tables + ESP + BLS entries + PE32+ loaders.
 
 use std::path::PathBuf;
 
@@ -14,7 +14,7 @@ impl CapabilityDomain for StorageBootDomain {
     fn discover(&self, ctx: &Context) -> DomainResult {
         let mut checks = Vec::new();
 
-        // Locate ESP — search common mountpoints in order.
+        // Locate ESP - search common mountpoints in order.
         let esp_candidates = ["/boot/efi", "/efi", "/boot"];
         let mut esp_mount: Option<&str> = None;
         for c in &esp_candidates {
@@ -165,7 +165,7 @@ impl CapabilityDomain for StorageBootDomain {
             remediation: if invalid.is_empty() {
                 None
             } else {
-                Some("Invalid PE32+ binaries on ESP — investigate via `objdump -h`".to_string())
+                Some("Invalid PE32+ binaries on ESP - investigate via `objdump -h`".to_string())
             },
             quirk_refs: Vec::new(),
             actions: Vec::new(),

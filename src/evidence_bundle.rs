@@ -1,5 +1,5 @@
-//! `evidence-bundle` subcommand: Microsoft shim-review evidence per
-//! SDS-8 §17. Produces a directory containing:
+//! `evidence-bundle` subcommand: Microsoft shim-review evidence.
+//! Produces a directory containing:
 //!
 //!   - report.json (full audit, schema v1)
 //!   - secure-boot/PK.esl, KEK.esl, db.esl, dbx.esl (raw EFI_SIGNATURE_LISTs)
@@ -50,7 +50,7 @@ pub fn build(ctx: &Context, output_dir: impl AsRef<Path>) -> Result<()> {
     add_to_manifest(&mut manifest, &report_path, "report.json")?;
 
     // 2. Secure Boot variable bodies (skip the 4-byte attribute prefix that
-    // efivarfs prepends — Microsoft expects the raw EFI_SIGNATURE_LIST).
+    // efivarfs prepends - Microsoft expects the raw EFI_SIGNATURE_LIST).
     let sb_dir = out.join("secure-boot");
     fs::create_dir_all(&sb_dir).map_err(|source| CapcheckError::Io {
         path: sb_dir.clone(),

@@ -42,7 +42,7 @@ impl Formatter for HumanFormatter {
         let _ = writeln!(out, "{}", "═".repeat(72));
         let _ = writeln!(
             out,
-            " lamboot-capcheck {} — Capability Report",
+            " lamboot-capcheck {} - Capability Report",
             report.capcheck_version
         );
         if let (Some(mfg), Some(prod)) = (
@@ -143,7 +143,7 @@ fn render_domain(out: &mut String, d: &DomainResult, fmt: &HumanFormatter) {
 fn render_check(out: &mut String, c: &CheckResult, fmt: &HumanFormatter) {
     let _ = writeln!(
         out,
-        "  {}  {:<40} — {}",
+        "  {}  {:<40} - {}",
         fmt.status_glyph(c.status),
         c.name,
         c.human

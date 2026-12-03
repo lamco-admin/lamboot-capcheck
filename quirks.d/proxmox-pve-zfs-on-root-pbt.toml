@@ -16,13 +16,13 @@ one_line = "ESP must be synced via `proxmox-boot-tool refresh` after kernel pack
 narrative = """
 On Proxmox VE installs that use ZFS as the root filesystem, the ESP
 holds copies of the kernel + initrd because GRUB cannot read ZFS at
-UEFI runtime. The proxmox-boot-tool package manages this — it's
+UEFI runtime. The proxmox-boot-tool package manages this - it's
 invoked from apt hooks during normal `apt upgrade pve-kernel-*`. When
 the apt hook is missed (e.g. manual `dpkg -i pve-kernel-*.deb`, or
 across a rescue boot), the ESP keeps the old kernel.
 
 lamboot-capcheck flags this for visibility but does NOT itself sync
-the ESP — that's proxmox-boot-tool's job.
+the ESP - that's proxmox-boot-tool's job.
 """
 
 [impact]
@@ -33,7 +33,7 @@ user_visible_symptom = "After a kernel update + reboot, uname -r still shows the
 [remediation]
 workaround = "Run `proxmox-boot-tool refresh` after any manual kernel package install."
 manual_mitigation = "Verify with `proxmox-boot-tool status` that all configured ESPs have the latest pve-kernel."
-permanent_fix = "N/A — this is the architecture, not a bug."
+permanent_fix = "N/A - this is the architecture, not a bug."
 
 [sources]
 issue_tracker = "Proxmox docs: https://pve.proxmox.com/wiki/Host_Bootloader"

@@ -1,9 +1,9 @@
-//! Capability domains — the 12 modules covering firmware-id, secure-boot,
-//! TPM, etc. (per SDS-8 §6).
+//! Capability domains - the 12 modules covering firmware-id, secure-boot,
+//! TPM, etc..
 //!
 //! Each domain implements `CapabilityDomain` with two phases:
-//!  1. `discover` — read what the firmware/sysfs claims, no probes
-//!  2. `verify`   — exercise the claims; mutate the DomainResult in place
+//!  1. `discover` - read what the firmware/sysfs claims, no probes
+//!  2. `verify`   - exercise the claims; mutate the DomainResult in place
 //!
 //! Domains MUST be independent of each other; the orchestrator may execute
 //! them in parallel. Cross-domain knowledge flows through the final

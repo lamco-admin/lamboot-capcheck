@@ -1,4 +1,4 @@
-//! Domain 3: secure-boot — SB state + key hierarchy + dbx coverage + cert chain.
+//! Domain 3: secure-boot - SB state + key hierarchy + dbx coverage + cert chain.
 
 use serde_json::json;
 
@@ -8,11 +8,11 @@ use crate::report::{CheckResult, DomainName, DomainResult, Status};
 
 pub struct SecureBootDomain;
 
-/// EFI_GLOBAL_VARIABLE GUID (8BE4DF61-93CA-11D2-AA0D-00E098032B8C) — covers
+/// EFI_GLOBAL_VARIABLE GUID (8BE4DF61-93CA-11D2-AA0D-00E098032B8C) - covers
 /// SecureBoot, SetupMode, PK, KEK.
 const GLOBAL_GUID: &str = "8be4df61-93ca-11d2-aa0d-00e098032b8c";
 
-/// EFI_IMAGE_SECURITY_DATABASE GUID (d719b2cb-3d3a-4596-a3bc-dad00e67656f) —
+/// EFI_IMAGE_SECURITY_DATABASE GUID (d719b2cb-3d3a-4596-a3bc-dad00e67656f) -
 /// covers db, dbx, dbt, dbr per UEFI Spec 2.10 §32.4.
 const IMAGE_SECURITY_DATABASE_GUID: &str = "d719b2cb-3d3a-4596-a3bc-dad00e67656f";
 
@@ -115,7 +115,7 @@ impl CapabilityDomain for SecureBootDomain {
                 Status::Info
             };
             let actions = if status == Status::Fail || status == Status::Warn {
-                // SB key/db restoration is firmware-only — no command can do it.
+                // SB key/db restoration is firmware-only - no command can do it.
                 // Point the operator at firmware setup with a vendor-neutral hint.
                 vec![crate::report::RemediationAction::firmware_setup(
                     format!("Restore Secure Boot {} via firmware setup", friendly),

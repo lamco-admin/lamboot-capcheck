@@ -15,7 +15,7 @@ require_runtime_signal = true
 
 [summary]
 title = "Proxmox efidisk0=1M too small for shim+grub+sbat"
-one_line = "Default 1MiB efidisk0 fills up rapidly with shim+grub+sbat updates — grow to 4M+ at create time."
+one_line = "Default 1MiB efidisk0 fills up rapidly with shim+grub+sbat updates - grow to 4M+ at create time."
 
 [details]
 narrative = """
@@ -25,7 +25,7 @@ distros with shim, GRUB, sbat, and (potentially) multiple kernel
 unified-image entries quickly exceed it. The result is silent failure
 of `efibootmgr -c` and "no space left on device" from grub-install.
 
-This isn't strictly a quirk of the underlying firmware — it's a
+This isn't strictly a quirk of the underlying firmware - it's a
 sizing decision in Proxmox's qemu-system-x86 cloud-init layer. capcheck
 surfaces it because it manifests as a Secure Boot installation failure
 indistinguishable from a real firmware bug.

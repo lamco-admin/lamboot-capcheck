@@ -15,7 +15,7 @@ status_in = ["warn"]
 
 [summary]
 title = "LamBoot v1 cannot read LVM thin-provisioned volumes"
-one_line = "LamBoot v1.x can read flat LVM LVs but not thin pool LVs — the kernel + initrd must be on a regular LV."
+one_line = "LamBoot v1.x can read flat LVM LVs but not thin pool LVs - the kernel + initrd must be on a regular LV."
 
 [details]
 narrative = """
@@ -27,7 +27,7 @@ with default `--grow --thin`) need to either:
   (a) install kernels on a non-thin /boot LV (the recommended layout), or
   (b) wait for LamBoot v2 thin pool support (no timeline).
 
-This affects the LamBoot loader specifically — GRUB and shim work
+This affects the LamBoot loader specifically - GRUB and shim work
 because they're not parsing the LVM metadata directly.
 """
 
@@ -42,7 +42,7 @@ manual_mitigation = "Move /boot off the thin pool: pvmove + lvchange + grub-inst
 permanent_fix = "LamBoot v2 thin-pool support (no timeline)."
 
 [sources]
-issue_tracker = "lamboot-dev internal — fs_backend_lvm.rs design notes"
+issue_tracker = "LamBoot design notes for its LVM reader (https://github.com/lamco-admin/lamboot)"
 
 [verification]
 discovery_signal = "lvs --segments shows kernel LV with segtype=thin"

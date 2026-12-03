@@ -1,4 +1,4 @@
-//! CLI surface — clap derive + chained-command parser.
+//! CLI surface - clap derive + chained-command parser.
 //!
 //! The top-level `Cli` carries global options (verbosity, output format,
 //! offline-bundle path, etc.); the positional tokens parse into a
@@ -108,7 +108,7 @@ pub struct Cli {
     #[arg(long)]
     pub invasive: bool,
 
-    /// Positional tokens — parsed by `parse_commands` into a Vec<Command>.
+    /// Positional tokens - parsed by `parse_commands` into a Vec<Command>.
     #[arg(trailing_var_arg = true)]
     pub tokens: Vec<String>,
 }
@@ -409,7 +409,7 @@ pub fn parse_commands(tokens: &[String]) -> Result<Vec<Command>, String> {
                     i += 1;
                 } else {
                     return Err(format!(
-                        "unrecognized subcommand or token: {} — try `lamboot-capcheck help`",
+                        "unrecognized subcommand or token: {} - try `lamboot-capcheck help`",
                         other
                     ));
                 }
@@ -430,7 +430,7 @@ fn collect_domain_args(tokens: &[String], i: &mut usize) -> Result<Vec<DomainNam
             out.push(d);
             *i += 1;
         } else if is_subcommand_keyword(t) {
-            // Another chained subcommand — stop collecting.
+            // Another chained subcommand - stop collecting.
             break;
         } else {
             return Err(format!(

@@ -1,4 +1,4 @@
-//! Baseline save / diff per SDS-8 §10.
+//! Baseline save / diff
 //!
 //! A baseline is a serialized `CapcheckReport` plus a manifest with the
 //! schema version and timestamp. Diff produces a structured `DiffReport`

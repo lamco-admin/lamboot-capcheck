@@ -67,7 +67,7 @@ pub fn run(ctx: &Context) -> CheckResult {
     if let Err(e) = fs::remove_file(&var_path) {
         return CheckResult::fail(
             "uefi-runtime.nvram-round-trip",
-            format!("delete step failed: {} — variable LEFT IN PLACE", e),
+            format!("delete step failed: {} - variable LEFT IN PLACE", e),
         )
         .with_verification(serde_json::json!({"step": "delete", "error": e.to_string()}));
     }

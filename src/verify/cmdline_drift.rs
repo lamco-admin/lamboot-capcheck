@@ -2,7 +2,7 @@
 //!
 //! Compares the kernel cmdline the running kernel was booted with
 //! (`/proc/cmdline`) against the cmdline values stored in BLS entries
-//! and /etc/kernel/cmdline. A mismatch is a Warn — the next reboot
+//! and /etc/kernel/cmdline. A mismatch is a Warn - the next reboot
 //! will use a different kernel cmdline than the one currently running.
 
 use crate::ctx::Context;

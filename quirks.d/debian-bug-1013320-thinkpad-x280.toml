@@ -17,10 +17,10 @@ Debian Bug #1013320 (June 2022) documents that shim 15.4-7 freezes when
 loading grubx64.efi after importing an RSA 4096 certificate into MOKList.
 Reporter reproduced on Lenovo ThinkPad X280 Debian bookworm/sid Linux 5.18.
 Interestingly, loading fwupdx64.efi succeeded on the same machine with the
-same RSA 4096 MOK key — suggesting the bug is specific to how shim verifies
+same RSA 4096 MOK key - suggesting the bug is specific to how shim verifies
 the chained grubx64.efi loader, not all verification paths. No fix landed
 before shim 15.8 (Sept 2023). For LamBoot use case with Config 3 (shim+MOK)
-as a release path, the db signing certificate MUST be RSA 2048 — using RSA
+as a release path, the db signing certificate MUST be RSA 2048 - using RSA
 4096 would freeze shim on MOK-enrolled X280 systems during every boot.
 """
 

@@ -21,7 +21,7 @@ passthrough use cases. Migrating an existing i440fx VM to q35 may rename
 network interfaces (ens18 → enp1s0 typically) due to PCIe topology
 change; storage and root UUID are preserved.
 
-This was observed during the VM 118 EndeavourOS BIOS→UEFI migration
+This was observed during an EndeavourOS BIOS→UEFI migration
 (2026-05-27): the VM was created on i440fx + SeaBIOS, switched to
 ovmf + q35 in the same operation, and rebooted cleanly with network
 interface name unchanged in this specific case.
@@ -30,15 +30,15 @@ interface name unchanged in this specific case.
 [impact]
 bootloader_affected = []
 boot_phases_affected = []
-user_visible_symptom = "Cosmetic — network interface name may change on migration to q35."
+user_visible_symptom = "Cosmetic - network interface name may change on migration to q35."
 
 [remediation]
 workaround = "Either leave on i440fx (working) or switch to q35 with --machine q35 at qm set time."
 manual_mitigation = "Switch to q35; verify interface name persistence."
-permanent_fix = "n/a — both chipsets are supported."
+permanent_fix = "n/a - both chipsets are supported."
 
 [sources]
-issue_tracker = "lamboot-dev internal — VM 118 migration session (2026-05-27)"
+issue_tracker = "Lamco test report, i440fx to q35 migration of a QEMU guest (2026-05-27)"
 
 [verification]
 discovery_signal = "DMI sys_vendor=QEMU + product_name matches 'Standard PC (i440FX'"

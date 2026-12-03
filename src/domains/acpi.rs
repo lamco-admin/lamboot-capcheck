@@ -1,4 +1,4 @@
-//! Domain 8: ACPI — full table list + header parse + checksum verify +
+//! Domain 8: ACPI - full table list + header parse + checksum verify +
 //! IOMMU consistency probe.
 //!
 //! Per ACPI Spec 6.5 §5.2. Each ACPI table starts with a 36-byte common
@@ -147,7 +147,7 @@ impl CapabilityDomain for AcpiDomain {
             } else {
                 // FACS-only failures are almost always benign (kernel exposes the
                 // runtime-mutated copy in sysfs). For any other table, point the
-                // operator at the diagnostic walkthrough — there's no command
+                // operator at the diagnostic walkthrough - there's no command
                 // that can fix a firmware-side checksum bug.
                 let only_facs = bad.iter().all(|s| s.starts_with("FACS:"));
                 if only_facs {
@@ -177,7 +177,7 @@ impl CapabilityDomain for AcpiDomain {
             },
         });
 
-        // IOMMU groups probe — cross-check ACPI claim vs kernel reality.
+        // IOMMU groups probe - cross-check ACPI claim vs kernel reality.
         let has_dmar = tables.iter().any(|t| t.name == "DMAR");
         let has_ivrs = tables.iter().any(|t| t.name == "IVRS");
         let iommu_claimed = has_dmar || has_ivrs;
@@ -195,7 +195,7 @@ impl CapabilityDomain for AcpiDomain {
             (true, false) => (
                 Status::Fail,
                 format!(
-                    "ACPI claims IOMMU (DMAR={}, IVRS={}) but kernel /sys/class/iommu/ is empty. IOMMU advertised but not functional — likely needs `intel_iommu=on` / `amd_iommu=on` on the kernel cmdline.",
+                    "ACPI claims IOMMU (DMAR={}, IVRS={}) but kernel /sys/class/iommu/ is empty. IOMMU advertised but not functional - likely needs `intel_iommu=on` / `amd_iommu=on` on the kernel cmdline.",
                     has_dmar, has_ivrs
                 ),
             ),

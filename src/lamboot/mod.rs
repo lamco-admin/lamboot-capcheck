@@ -3,7 +3,7 @@
 //! This layer adds LamBoot-specific value to a generic capcheck report:
 //!   - `assess`: derive a Ready/Caveats/Blockers verdict from quirks + status
 //!   - `quirks_mirror`: diff capcheck's quirks DB against lamboot-core's
-//!     `firmware_quirks` table — surface drift between the two registries
+//!     `firmware_quirks` table - surface drift between the two registries
 //!   - `install_hints`: recommend lamboot-install flags based on report
 
 pub mod install_hints;

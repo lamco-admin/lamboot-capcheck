@@ -13,7 +13,7 @@ one_line = "Post-selection trust_log emissions hang the firmware FAT driver on t
 
 [details]
 narrative = """
-Observed on ASUS G10AJ (lamboot-dev VM 100, night-2 testing 2026-05-26) and
+Observed on ASUS G10AJ (Lamco testing, 2026-05-26) and
 reproducibly confirmed via force-off override (2026-05-27). With the quirk
 forcibly disabled, pre-selection trust_log.record log::info! emissions
 succeed (10+ events, dual-emitted to ConOut + flushed to spec path). The
@@ -32,7 +32,7 @@ manual_mitigation = "If running without LamBoot's quirk: avoid bootloaders that 
 permanent_fix = "Unknown; vendor firmware bug. Reported to ASUS support 2026-05-26."
 
 [sources]
-issue_tracker = "lamboot-dev internal — VM 100 audit log (2026-05-26)"
+issue_tracker = "Lamco test report, firmware audit (2026-05-26)"
 
 [verification]
 discovery_signal = "/sys/class/dmi/id/sys_vendor == 'ASUSTeK COMPUTER INC.' AND product_name matches /^G10AJ/"

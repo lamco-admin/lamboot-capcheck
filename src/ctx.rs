@@ -1,8 +1,8 @@
-//! `SystemContext` — root abstraction over read inputs.
+//! `SystemContext` - root abstraction over read inputs.
 //!
 //! Every domain reads from a `Context` instead of hardcoded paths so the
 //! same code works against the running system OR against a captured
-//! offline bundle (per SDS-8 §15). Bundle mode is what makes fixture-based
+//! offline bundle. Bundle mode is what makes fixture-based
 //! testing pleasant.
 
 use std::path::{Path, PathBuf};
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use crate::Result;
 use crate::report::{BootMode, SystemSummary};
 
-/// Public alias — exported via the crate root.
+/// Public alias - exported via the crate root.
 pub type Context = SystemContext;
 
 #[derive(Debug, Clone)]

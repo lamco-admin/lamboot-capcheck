@@ -31,7 +31,7 @@ user_visible_symptom = "Lines in dmesg only; no runtime symptom."
 
 [remediation]
 workaround = "Ignore. Cosmetic dmesg noise."
-manual_mitigation = "If desired: blacklist shpchp via /etc/modprobe.d/blacklist-shpchp.conf — but this disables a feature that has no functional effect on q35 either way."
+manual_mitigation = "If desired: blacklist shpchp via /etc/modprobe.d/blacklist-shpchp.conf - but this disables a feature that has no functional effect on q35 either way."
 permanent_fix = "Linux kernel or QEMU upstream resolution; not blocking for v1.0."
 
 [sources]

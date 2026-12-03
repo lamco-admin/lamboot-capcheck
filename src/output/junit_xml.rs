@@ -1,4 +1,4 @@
-//! JUnit XML formatter — per the de-facto schema accepted by GitLab CI,
+//! JUnit XML formatter - per the de-facto schema accepted by GitLab CI,
 //! Jenkins, GitHub Actions, and others. One <testsuite> per domain; one
 //! <testcase> per check; status renders as <skipped/>, <failure/>, or
 //! <error/> children.
@@ -42,7 +42,7 @@ impl Formatter for JunitXmlFormatter {
                 let _ = writeln!(
                     out,
                     r"      <system-out>{}</system-out>",
-                    xml_escape(&format!("{} — {}", q.severity, q.one_line))
+                    xml_escape(&format!("{} - {}", q.severity, q.one_line))
                 );
                 let _ = writeln!(out, "    </testcase>");
             }

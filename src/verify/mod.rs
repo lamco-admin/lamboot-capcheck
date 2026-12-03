@@ -1,4 +1,4 @@
-//! Verification probes — exercised separately from domain modules so they
+//! Verification probes - exercised separately from domain modules so they
 //! can be invoked independently and unit-tested in isolation.
 
 pub mod bls;

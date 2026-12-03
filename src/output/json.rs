@@ -1,4 +1,4 @@
-//! JSON output — schema v1, serde-derived.
+//! JSON output - schema v1, serde-derived.
 
 use super::Formatter;
 use crate::report::CapcheckReport;

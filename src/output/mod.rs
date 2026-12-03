@@ -1,4 +1,4 @@
-//! Output rendering — trait Formatter + factory.
+//! Output rendering - trait Formatter + factory.
 
 pub mod csv;
 pub mod human;

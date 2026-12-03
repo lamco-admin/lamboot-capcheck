@@ -1,4 +1,4 @@
-//! Domain 10: network-boot — PXE/HTTP boot capability + real device list +
+//! Domain 10: network-boot - PXE/HTTP boot capability + real device list +
 //! Boot#### MAC correlation.
 
 use serde_json::json;

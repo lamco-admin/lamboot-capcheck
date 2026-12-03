@@ -4,6 +4,16 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.3]
+
+First release on crates.io.
+
+### Changed
+- Report text, help text and quirk descriptions use plain hyphens where they
+  had long dashes. JSON keys, check ids and exit codes are unchanged.
+- Three quirk entries cited internal test notes as their source. They now
+  say what the source is.
+
 ## [0.1.2]
 
 ### Changed

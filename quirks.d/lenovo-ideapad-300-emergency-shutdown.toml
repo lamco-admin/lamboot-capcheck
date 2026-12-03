@@ -18,7 +18,7 @@ and several 80R-prefixed siblings (firmware ECP04WW through ECP06WW)
 trigger an immediate emergency shutdown when a UEFI variable is
 deleted via SetVariable(DataSize=0). The EC misinterprets the resulting
 SMI as a critical thermal event. This breaks any tool that cleans up
-stale UEFI variables — including some efivarfs-rm operations and the
+stale UEFI variables - including some efivarfs-rm operations and the
 nvram-round-trip probe.
 
 This is the well-known 2016 "removing variables bricks the firmware"
@@ -41,4 +41,4 @@ issue_tracker = "kernel.org/Bugzilla #198495 / Lenovo Forum 'IdeaPad 80M3 shutdo
 
 [verification]
 discovery_signal = "DMI sys_vendor=LENOVO AND product_name starts with one of 80M/80Q/80R"
-verification_method = "static-match — invasive probe gated"
+verification_method = "static-match - invasive probe gated"

@@ -1,4 +1,4 @@
-//! TOML schema for quirk records — `quirks.d/*.toml`.
+//! TOML schema for quirk records - `quirks.d/*.toml`.
 
 use serde::{Deserialize, Serialize};
 
@@ -41,7 +41,7 @@ pub struct MatchSpec {
     /// `Vendor Version: <vendor>=<version>` matching this pattern. Used to
     /// gate version-specific shim quirks so they don't always match.
     pub shim_binary_version_pattern: Option<String>,
-    /// If true, the quirk DOES NOT match by DMI alone — at least one of the
+    /// If true, the quirk DOES NOT match by DMI alone - at least one of the
     /// runtime gates (cmdline_contains, shim_binary_version_pattern,
     /// hypervisor=...) must be set AND pass for the quirk to match. This
     /// closes the "empty `[match]` block matches everything" loophole.

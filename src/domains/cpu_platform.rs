@@ -1,4 +1,4 @@
-//! Domain 9: CPU / platform — full identity + microcode age + security features.
+//! Domain 9: CPU / platform - full identity + microcode age + security features.
 //!
 //! Microcode age check is data-driven: a compiled-in table maps
 //! (vendor, family, model) → minimum-known-current revision + reference date,
@@ -36,7 +36,7 @@ impl CapabilityDomain for CpuPlatformDomain {
             CheckResult::pass(
                 "cpu-platform.identity",
                 format!(
-                    "CPU: {} family={} model={} stepping={} — {} — microcode {}",
+                    "CPU: {} family={} model={} stepping={} - {} - microcode {}",
                     cpu0.vendor,
                     cpu0.family,
                     cpu0.model,
@@ -99,7 +99,7 @@ impl CapabilityDomain for CpuPlatformDomain {
                 .with_claim(serde_json::Value::Object(features)),
         );
 
-        // Microcode age — data-table lookup
+        // Microcode age - data-table lookup
         if let Some((status, narrative, ver_json)) =
             microcode_age_check(&cpu0.vendor, cpu0.family, cpu0.model, &cpu0.microcode)
         {
@@ -251,7 +251,7 @@ fn microcode_age_check(
             ));
         }
     }
-    // CPU not in reference table — report as info
+    // CPU not in reference table - report as info
     Some((
         Status::Info,
         format!(

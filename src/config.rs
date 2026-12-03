@@ -1,4 +1,4 @@
-//! Layered configuration per SDS-8 §13.
+//! Layered configuration
 //!
 //! Precedence (later layers override earlier):
 //!   1. /etc/lamboot-capcheck/config.toml
@@ -6,7 +6,7 @@
 //!   3. CAPCHECK_* environment variables
 //!   4. CLI flags
 //!
-//! Layers 1–3 are merged at startup into `Config`; the CLI then overlays
+//! Layers 1-3 are merged at startup into `Config`; the CLI then overlays
 //! its own non-default values via `Config::apply_cli()`.
 
 use std::path::PathBuf;

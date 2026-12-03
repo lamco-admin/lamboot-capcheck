@@ -1,11 +1,11 @@
 //! Core report data structures.
 //!
-//! These types are serde-derived and form the v1 JSON output schema
-//! (per SDS-8 §20). Schema v1 is sacrosanct within the lamboot-tools 0.x
+//! These types are serde-derived and form the v1 JSON output schema.
+//! Schema v1 is sacrosanct within the lamboot-tools 0.x
 //! series: adding a field is a minor version bump; renaming, removing, or
 //! changing semantics is a schema version bump (1 → 2).
 //!
-//! All `pub` fields are part of the schema contract — be deliberate.
+//! All `pub` fields are part of the schema contract - be deliberate.
 
 use std::collections::BTreeMap;
 
@@ -16,7 +16,7 @@ use serde_json::Value;
 /// JSON output schema version. Bumps only on backward-incompatible changes.
 pub const CURRENT_SCHEMA_VERSION: u32 = 1;
 
-/// Top-level report — what the `audit` / `discover` / `verify` subcommands produce.
+/// Top-level report - what the `audit` / `discover` / `verify` subcommands produce.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CapcheckReport {
     /// JSON schema version. Consumers should reject reports with higher
@@ -75,7 +75,7 @@ pub enum BootMode {
     Unknown,
 }
 
-/// One domain's results — discovery + (optionally) verification.
+/// One domain's results - discovery + (optionally) verification.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DomainResult {
     pub name: DomainName,
@@ -163,7 +163,7 @@ pub struct CheckResult {
     /// Evidence: paths read, raw bytes, etc., suitable for debugging.
     #[serde(default, skip_serializing_if = "Value::is_null")]
     pub evidence: Value,
-    /// Remediation guidance for non-pass results — human-readable prose.
+    /// Remediation guidance for non-pass results - human-readable prose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub remediation: Option<String>,
     /// Machine-actionable remediation steps. Consumers like lamboot-doctor
@@ -203,7 +203,7 @@ pub enum RemediationAction {
         #[serde(default)]
         reboot_required: bool,
     },
-    /// Operator must edit a file. We don't auto-modify config — just hint.
+    /// Operator must edit a file. We don't auto-modify config - just hint.
     EditFile {
         summary: String,
         path: String,
@@ -358,7 +358,7 @@ impl RemediationAction {
         }
     }
 
-    /// Shorthand: package install via apt/dnf — Risk::Moderate by default.
+    /// Shorthand: package install via apt/dnf - Risk::Moderate by default.
     pub fn pkg_install(
         summary: impl Into<String>,
         argv: Vec<String>,
@@ -467,7 +467,7 @@ pub enum Severity {
     Critical,
 }
 
-/// One matched quirk per SDS-8 §8.
+/// One matched quirk
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct QuirkMatchRecord {
     pub id: String,
@@ -495,7 +495,7 @@ pub struct ReportSummary {
     pub checks_error: u32,
     pub verification_probes_run: u32,
     pub quirks_matched: u32,
-    /// Suggested process exit code per SDS-8 §4.6 based on the aggregate.
+    /// Suggested process exit code based on the aggregate.
     pub exit_code: i32,
 }
 

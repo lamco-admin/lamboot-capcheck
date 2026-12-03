@@ -130,8 +130,8 @@ fn parse_entry(ctx: &Context, path: &std::path::Path) -> BlsEntry {
     // Resolve linux + initrd. Strict BLS spec says paths are ESP-root-relative,
     // but real-world installations (openSUSE, some Fedora layouts) use
     // boot-partition-relative paths instead. Accept either:
-    //   1. <ESP_ROOT>/<relpath> — strict BLS
-    //   2. <target_root>/<relpath> — filesystem-absolute (boot partition mounted at /)
+    //   1. <ESP_ROOT>/<relpath> - strict BLS
+    //   2. <target_root>/<relpath> - filesystem-absolute (boot partition mounted at /)
     let esp_root = path
         .parent()
         .and_then(|p| p.parent())

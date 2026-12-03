@@ -1,5 +1,5 @@
-//! Markdown formatter — for GitHub issue bodies, PR comments, and human
-//! review. PII redaction is ON by default for this format (per SDS-8 §18.3)
+//! Markdown formatter - for GitHub issue bodies, PR comments, and human
+//! review. PII redaction is ON by default for this format
 //! because Markdown is the format most likely to end up pasted into a
 //! public bug tracker; callers wanting raw values must pass --no-redact.
 
@@ -25,7 +25,7 @@ impl Formatter for MarkdownFormatter {
         let mut out = String::new();
         let _ = writeln!(
             out,
-            "# lamboot-capcheck {} — Capability Report",
+            "# lamboot-capcheck {} - Capability Report",
             report.capcheck_version
         );
         let _ = writeln!(out);
@@ -108,7 +108,7 @@ impl Formatter for MarkdownFormatter {
 
 fn render_domain(out: &mut String, d: &DomainResult, r: &Redactor) {
     let _ = writeln!(out);
-    let _ = writeln!(out, "### {} — {}", d.name, status_badge(d.status));
+    let _ = writeln!(out, "### {} - {}", d.name, status_badge(d.status));
     let _ = writeln!(out);
     let _ = writeln!(out, "| Check | Status | Detail |");
     let _ = writeln!(out, "| ----- | ------ | ------ |");

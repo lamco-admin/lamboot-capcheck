@@ -1,4 +1,4 @@
-//! Snapshot bundle creation per SDS-8 §16.
+//! Snapshot bundle creation
 //!
 //! A snapshot copies the set of input paths capcheck reads from
 //! `/sys`, `/proc`, and EFI variables into a normalized directory layout

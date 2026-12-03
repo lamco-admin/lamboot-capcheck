@@ -1,6 +1,6 @@
 //! Quirks knowledge base.
 //!
-//! Per SDS-8 §8: curated TOML files in `quirks.d/` compiled into the binary
+//! Curated TOML files in `quirks.d/` compiled into the binary
 //! at build time via `build.rs` + `include_str!`. Plugin-supplied quirks
 //! merge into the in-binary list at runtime (v0.3+).
 
@@ -241,7 +241,7 @@ impl QuirksDb {
 }
 
 fn find_check_status(domain_results: &[DomainResult], fq_check: &str) -> Option<String> {
-    // fq_check format: "domain.check-name" or just "check-name" — we search by
+    // fq_check format: "domain.check-name" or just "check-name" - we search by
     // exact check.name match (which already contains the domain prefix).
     for d in domain_results {
         for c in &d.checks {

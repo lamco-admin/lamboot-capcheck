@@ -1,4 +1,4 @@
-//! CSV formatter — one row per check, flat columns suitable for
+//! CSV formatter - one row per check, flat columns suitable for
 //! spreadsheet pivots. Header line is emitted unconditionally.
 
 use std::fmt::Write;

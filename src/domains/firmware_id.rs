@@ -1,4 +1,4 @@
-//! Domain 1: firmware-id — SMBIOS Type 0/1 + cross-source consistency.
+//! Domain 1: firmware-id - SMBIOS Type 0/1 + cross-source consistency.
 
 use serde_json::json;
 
@@ -21,7 +21,7 @@ impl CapabilityDomain for FirmwareIdDomain {
                 CheckResult::pass(
                     "firmware-id.smbios-type-0",
                     format!(
-                        "BIOS vendor: {} — version: {} — date: {}",
+                        "BIOS vendor: {} - version: {} - date: {}",
                         bios_vendor
                             .clone()
                             .unwrap_or_else(|| "<unknown>".to_string()),
@@ -106,7 +106,7 @@ impl CapabilityDomain for FirmwareIdDomain {
             );
         }
 
-        // smbios-consistency — cross-check sysfs DMI vs raw DMI table
+        // smbios-consistency - cross-check sysfs DMI vs raw DMI table
         // (placeholder: real impl uses smbios-lib to parse /sys/firmware/dmi/tables/DMI
         // and compares to the /sys/class/dmi/id text mirrors)
         let raw_dmi_present = ctx.exists("/sys/firmware/dmi/tables/DMI");

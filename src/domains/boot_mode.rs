@@ -1,4 +1,4 @@
-//! Domain 6: boot-mode — UEFI vs BIOS + UEFI Boot#### entries.
+//! Domain 6: boot-mode - UEFI vs BIOS + UEFI Boot#### entries.
 
 use serde_json::json;
 

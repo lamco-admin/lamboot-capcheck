@@ -31,12 +31,12 @@ pub fn run(ctx: &Context) -> CheckResult {
     };
     let human = if status == Status::Pass {
         format!(
-            "MokListRT={} cert(s) ({} bytes), db={} cert(s) ({} bytes) — consistent",
+            "MokListRT={} cert(s) ({} bytes), db={} cert(s) ({} bytes) - consistent",
             mok_count, mok_bytes, db_count, db_bytes
         )
     } else {
         format!(
-            "MOK enrolled ({} cert(s)) but db is empty — bootloader trust depends on shim verifier; review needed",
+            "MOK enrolled ({} cert(s)) but db is empty - bootloader trust depends on shim verifier; review needed",
             mok_count
         )
     };

@@ -1,4 +1,4 @@
-//! PII redaction utilities per SDS-8 §18.3.
+//! PII redaction utilities
 //!
 //! The redactor scrubs four kinds of identifiers:
 //! - MAC addresses (xx:xx:xx:xx:xx:xx and xx-xx-xx-xx-xx-xx)

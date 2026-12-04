@@ -4,6 +4,14 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.5]
+
+### Added
+- A manual page, `man/lamboot-capcheck.1`, shipped in the crate. It documents every
+  command and option, including `--invasive`, which writes a test UEFI variable, and the exit codes. It was
+  kept in lamboot-tools before and had fallen out of date. No change in
+  behaviour.
+
 ## [0.1.4]
 
 ### Changed

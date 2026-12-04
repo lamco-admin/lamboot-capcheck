@@ -6,7 +6,7 @@
 
 [package]
 name = "lamboot-capcheck"
-version = "0.1.4"
+version = "0.1.5"
 edition = "2024"
 # 1.88, not 1.85 like the libraries: the patched `time` (RUSTSEC-2026-0009 fix,
 # >=0.3.47, pulled via x509-parser) requires Rust 1.88.
@@ -25,6 +25,7 @@ categories = ["command-line-utilities", "filesystem", "hardware-support"]
 include = [
     "src/**/*.rs",
     "quirks.d/**/*.toml",
+    "man/*.1",
     "README.md",
     "ROADMAP.md",
     "CHANGELOG.md",

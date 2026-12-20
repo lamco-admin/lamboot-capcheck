@@ -100,7 +100,7 @@ fn run_with_selection(
             .map(|&name| run_one_domain(ctx, name, mode))
             .collect()
     } else {
-        run_parallel(ctx, domains, mode, threads)
+        run_parallel(ctx, domains, mode, threads)?
     };
 
     let quirks_matched = quirks::match_running_system(ctx, &domain_results);
@@ -133,8 +133,8 @@ fn run_parallel(
     domains: &[DomainName],
     mode: Mode,
     threads: usize,
-) -> Vec<DomainResult> {
-    use std::sync::{Arc, Mutex};
+) -> Result<Vec<DomainResult>> {
+    use std::sync::{Arc, Mutex, PoisonError};
 
     let queue: Arc<Mutex<Vec<(usize, DomainName)>>> = Arc::new(Mutex::new(
         domains.iter().copied().enumerate().rev().collect(),
@@ -148,19 +148,25 @@ fn run_parallel(
             let results = Arc::clone(&results);
             s.spawn(move || {
                 loop {
-                    let next = queue.lock().unwrap().pop();
+                    // A worker that panicked leaves plain data behind, so a poisoned lock
+                    // is still usable; the missing result is reported below.
+                    let next = queue.lock().unwrap_or_else(PoisonError::into_inner).pop();
                     let Some((idx, name)) = next else {
                         return;
                     };
                     let r = run_one_domain(ctx, name, mode);
-                    results.lock().unwrap()[idx] = Some(r);
+                    results.lock().unwrap_or_else(PoisonError::into_inner)[idx] = Some(r);
                 }
             });
         }
     });
 
-    let mut out = results.lock().unwrap();
+    let mut out = results.lock().unwrap_or_else(PoisonError::into_inner);
     out.iter_mut()
-        .map(|slot| slot.take().expect("worker filled every slot"))
+        .map(|slot| {
+            slot.take().ok_or_else(|| CapcheckError::Internal {
+                detail: "a worker thread ended without reporting its domain".to_string(),
+            })
+        })
         .collect()
 }

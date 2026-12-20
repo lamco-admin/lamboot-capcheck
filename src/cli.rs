@@ -283,12 +283,10 @@ pub fn parse_commands(tokens: &[String]) -> Result<Vec<Command>, String> {
                             .ok_or_else(|| "`baseline diff` requires a path".to_string())?;
                         i += 1;
                         // Second path is optional. If present, two-baseline diff.
-                        let maybe_b = tokens.get(i).cloned();
-                        let two_paths = maybe_b.as_ref().is_some_and(|s| !s.starts_with("--"));
+                        let second_path = tokens.get(i).filter(|s| !s.starts_with("--")).cloned();
                         let exit_on_regression =
                             consume_flag(tokens, &mut i, "--exit-on-regression");
-                        if two_paths {
-                            let b = maybe_b.unwrap();
+                        if let Some(b) = second_path {
                             i += 1;
                             let exit_on_regression = exit_on_regression
                                 || consume_flag(tokens, &mut i, "--exit-on-regression");

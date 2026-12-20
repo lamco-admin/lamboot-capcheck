@@ -127,7 +127,8 @@ pub fn diff(a: &CapcheckReport, b: &CapcheckReport) -> DiffReport {
             }
             (None, Some(_)) => new_checks.push(k.clone()),
             (Some(_), None) => removed_checks.push(k.clone()),
-            (None, None) => unreachable!(),
+            // The key came from one of the two maps, so this can't happen.
+            (None, None) => {}
         }
     }
 

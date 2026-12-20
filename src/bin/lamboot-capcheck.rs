@@ -288,9 +288,13 @@ fn main() -> ExitCode {
                 }
             },
             Command::BaselineSave { path, .. } => {
-                let r = last_report
-                    .clone()
-                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                let r = match report_so_far_or_fresh_audit(&last_report, &ctx) {
+                    Ok(report) => report,
+                    Err(e) => {
+                        eprintln!("audit: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                };
                 if let Err(e) = lamboot_capcheck::baseline::save(&r, &path) {
                     eprintln!("baseline save: {}", e);
                     return ExitCode::from(e.exit_code() as u8);
@@ -308,9 +312,13 @@ fn main() -> ExitCode {
                         return ExitCode::from(1);
                     }
                 };
-                let current = last_report
-                    .clone()
-                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                let current = match report_so_far_or_fresh_audit(&last_report, &ctx) {
+                    Ok(report) => report,
+                    Err(e) => {
+                        eprintln!("audit: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                };
                 let diff = lamboot_capcheck::baseline::diff(&baseline, &current);
                 println!(
                     "{}",
@@ -393,9 +401,13 @@ fn main() -> ExitCode {
                 }
             }
             Command::Report { no_redact } => {
-                let report = last_report
-                    .clone()
-                    .unwrap_or_else(|| lamboot_capcheck::audit(&ctx).expect("audit failed"));
+                let report = match report_so_far_or_fresh_audit(&last_report, &ctx) {
+                    Ok(report) => report,
+                    Err(e) => {
+                        eprintln!("audit: {}", e);
+                        return ExitCode::from(e.exit_code() as u8);
+                    }
+                };
                 let opts = lamboot_capcheck::output::FormatterOptions {
                     ansi: false,
                     redact: !no_redact, // markdown redact ON by default
@@ -477,6 +489,18 @@ fn main() -> ExitCode {
 
     let _ = PathBuf::new();
     ExitCode::from(effective_exit as u8)
+}
+
+/// The report an earlier command in the chain produced, or a fresh audit when
+/// there is none.
+fn report_so_far_or_fresh_audit(
+    last_report: &Option<lamboot_capcheck::CapcheckReport>,
+    ctx: &lamboot_capcheck::Context,
+) -> lamboot_capcheck::Result<lamboot_capcheck::CapcheckReport> {
+    match last_report {
+        Some(report) => Ok(report.clone()),
+        None => lamboot_capcheck::audit(ctx),
+    }
 }
 
 fn pick_exit(summary_exit: i32, exit_on_fail: bool, r: &lamboot_capcheck::CapcheckReport) -> i32 {

@@ -54,29 +54,39 @@ impl Redactor {
     }
 }
 
+/// The patterns below are string literals, so a failure to compile is a typo and
+/// shows up the first time the tests run `patterns()`, never on user input.
+#[expect(
+    clippy::expect_used,
+    reason = "the only argument is a literal pattern checked by the tests"
+)]
+fn literal(pattern: &str) -> Regex {
+    Regex::new(pattern).expect("redaction pattern is a valid regex")
+}
+
 fn patterns() -> &'static [(Regex, &'static str)] {
     static CELL: OnceLock<Vec<(Regex, &'static str)>> = OnceLock::new();
     CELL.get_or_init(|| {
         vec![
             (
-                Regex::new(r"\b(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}\b").unwrap(),
+                literal(r"\b(?:[0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}\b"),
                 "[REDACTED-MAC]",
             ),
             (
-                Regex::new(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b").unwrap(),
+                literal(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b"),
                 "[REDACTED-UUID]",
             ),
             (
-                Regex::new(r"\b(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}\b").unwrap(),
+                literal(r"\b(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)(?:\.(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)){3}\b"),
                 "[REDACTED-IPV4]",
             ),
             (
-                Regex::new(r"\b(?:[0-9a-fA-F]{1,4}:){5,7}[0-9a-fA-F]{1,4}\b").unwrap(),
+                literal(r"\b(?:[0-9a-fA-F]{1,4}:){5,7}[0-9a-fA-F]{1,4}\b"),
                 "[REDACTED-IPV6]",
             ),
             // Serial-numberish runs: 12+ uppercase-alphanumeric chars not separated by space
             (
-                Regex::new(r"\b[A-Z0-9]{12,}\b").unwrap(),
+                literal(r"\b[A-Z0-9]{12,}\b"),
                 "[REDACTED-SERIAL]",
             ),
         ]
@@ -86,4 +96,27 @@ fn patterns() -> &'static [(Regex, &'static str)] {
 
 pub fn redact_string(s: &str) -> String {
     Redactor::new(true).redact(s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // The patterns are compiled on first use with an expect, so a typo in one
+    // would abort at runtime. This is the check that the literals are valid.
+    #[test]
+    fn every_redaction_pattern_compiles_and_matches_its_kind() {
+        let samples = [
+            "00:1A:2B:3C:4D:5E",
+            "123e4567-e89b-12d3-a456-426614174000",
+            "192.168.1.20",
+            "fe80:0:0:0:1:2:3:4",
+            "ABCDEF123456",
+        ];
+        let patterns = patterns();
+        assert_eq!(patterns.len(), samples.len());
+        for ((regex, _), sample) in patterns.iter().zip(samples) {
+            assert!(regex.is_match(sample), "{sample} should match {regex}");
+        }
+    }
 }

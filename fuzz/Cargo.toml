@@ -1,0 +1,40 @@
+[package]
+name = "lamboot-capcheck-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Standalone workspace so cargo-fuzz's nightly toolchain and libfuzzer-sys stay
+# out of the crate's own build.
+[workspace]
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+lamboot-capcheck = { path = ".." }
+serde_json = "1.0"
+toml = "1"
+
+[[bin]]
+name = "report"
+path = "fuzz_targets/report.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_and_quirk"
+path = "fuzz_targets/config_and_quirk.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "redact"
+path = "fuzz_targets/redact.rs"
+test = false
+doc = false
+bench = false

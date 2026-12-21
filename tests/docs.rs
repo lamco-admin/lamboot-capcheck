@@ -1,7 +1,7 @@
 //! The documentation must describe what the tool does. These checks catch the
 //! drift that left the README with a domain name and commands the tool rejects.
 
-#![expect(clippy::unwrap_used, clippy::expect_used)]
+#![expect(clippy::unwrap_used)]
 
 use std::process::Command;
 

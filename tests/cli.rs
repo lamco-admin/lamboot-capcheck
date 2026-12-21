@@ -1,6 +1,6 @@
 //! Behavior of the command line itself: output plumbing and exit codes.
 
-#![expect(clippy::unwrap_used, clippy::expect_used)]
+#![expect(clippy::unwrap_used)]
 
 use std::process::{Command, Output, Stdio};
 

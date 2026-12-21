@@ -1,7 +1,7 @@
 //! `snapshot` copies an explicit allow list of inputs into a private bundle,
 //! and the bundle replays through `--offline-bundle`.
 
-#![expect(clippy::unwrap_used, clippy::expect_used)]
+#![expect(clippy::unwrap_used)]
 
 use std::os::unix::fs::{PermissionsExt, symlink};
 use std::path::Path;

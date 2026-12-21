@@ -2,7 +2,7 @@
 //! identifiers where a real host keeps them, the audit runs over it, and every
 //! output format is checked for leaks.
 
-#![expect(clippy::unwrap_used, clippy::expect_used)]
+#![expect(clippy::unwrap_used)]
 
 use lamboot_capcheck::cli::OutputFormat;
 use lamboot_capcheck::output::{FormatterOptions, pick_with};

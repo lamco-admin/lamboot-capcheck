@@ -1,7 +1,7 @@
 //! Hostile firmware variables, as a target root or bundle handed to the tool
 //! might carry them. Every one must finish promptly without panicking.
 
-#![expect(clippy::unwrap_used, clippy::expect_used)]
+#![expect(clippy::unwrap_used)]
 
 use std::path::Path;
 

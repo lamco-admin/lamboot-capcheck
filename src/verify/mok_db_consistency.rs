@@ -100,10 +100,10 @@ fn count_certs_in_var(path: &std::path::Path) -> (usize, usize) {
             body[offset + 23],
         ]) as usize;
         if sig_size > 0 {
-            let inner = sls_size.saturating_sub(28 + header_size);
+            let inner = sls_size.saturating_sub(header_size.saturating_add(28));
             count += inner / sig_size;
         }
-        offset += sls_size;
+        offset = offset.saturating_add(sls_size);
     }
     (count, body.len())
 }

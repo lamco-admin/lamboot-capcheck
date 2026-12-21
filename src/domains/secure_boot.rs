@@ -188,11 +188,12 @@ impl CapabilityDomain for SecureBootDomain {
             u32::from_le_bytes([payload[20], payload[21], payload[22], payload[23]]) as usize;
         let sig_size =
             u32::from_le_bytes([payload[24], payload[25], payload[26], payload[27]]) as usize;
-        let data_offset = 28 + sig_header_size + 16; // skip header + owner GUID of first entry
+        let data_offset = sig_header_size.saturating_add(28 + 16); // skip header + owner GUID of first entry
         if data_offset >= payload.len() || sig_size <= 16 {
             return;
         }
-        let cert_bytes_end = std::cmp::min(data_offset + sig_size - 16, payload.len());
+        let cert_bytes_end =
+            std::cmp::min(data_offset.saturating_add(sig_size - 16), payload.len());
         if cert_bytes_end <= data_offset {
             return;
         }

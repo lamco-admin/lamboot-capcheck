@@ -289,10 +289,17 @@ fn parse_signature_lists(payload: &[u8]) -> ParsedSigLists {
             payload[off + 26],
             payload[off + 27],
         ]);
-        if list_size < 28 + header_size || sig_size <= 16 {
+        // The sum of two attacker-chosen u32 values wraps in u32, and a list
+        // that "fits" after the wrap never advances `off`, so widen first.
+        let Some(payload_size) = list_size
+            .checked_sub(28)
+            .and_then(|n| n.checked_sub(header_size))
+        else {
+            break;
+        };
+        if sig_size <= 16 {
             break;
         }
-        let payload_size = list_size - 28 - header_size;
         let entry_count = if sig_size > 0 {
             payload_size / sig_size
         } else {
@@ -317,20 +324,24 @@ fn parse_signature_lists(payload: &[u8]) -> ParsedSigLists {
             entry_count,
         });
         if is_x509 {
-            out.x509_count += entry_count as usize;
+            out.x509_count = out.x509_count.saturating_add(entry_count as usize);
         }
         if is_sha256 {
-            out.sha256_count += entry_count as usize;
+            out.sha256_count = out.sha256_count.saturating_add(entry_count as usize);
         }
 
         // Extract per-entry data - for X.509, parse a small subject/issuer summary
-        let entries_start = off + 28 + header_size as usize;
+        let entries_start = off.saturating_add(28).saturating_add(header_size as usize);
         for i in 0..entry_count {
-            let entry_off = entries_start + (i * sig_size) as usize;
-            if entry_off + sig_size as usize > payload.len() {
+            let entry_off =
+                entries_start.saturating_add((i as usize).saturating_mul(sig_size as usize));
+            let Some(entry_end) = entry_off.checked_add(sig_size as usize) else {
+                break;
+            };
+            if entry_end > payload.len() {
                 break;
             }
-            let entry = &payload[entry_off..entry_off + sig_size as usize];
+            let entry = &payload[entry_off..entry_end];
             let owner = hex::encode(&entry[..16]);
             let body = &entry[16..];
             if is_x509 {
@@ -363,7 +374,7 @@ fn parse_signature_lists(payload: &[u8]) -> ParsedSigLists {
             }
         }
 
-        off += list_size as usize;
+        off = off.saturating_add(list_size as usize);
     }
     out
 }

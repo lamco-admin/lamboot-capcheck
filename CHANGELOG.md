@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- A crafted EFI signature list no longer makes the `shim-mok` checks loop until
+  memory runs out. A `SignatureHeaderSize` of `0xFFFFFFE4` with a
+  `SignatureListSize` of zero wrapped the length check in 32-bit arithmetic, so
+  the parser never advanced. Reading a variable needs firmware or root, but a
+  target root or snapshot bundle someone hands you is enough. The same sums in
+  the Secure Boot and MOK consistency checks no longer overflow on 32-bit builds.
 - `snapshot` captured no directory contents and still exited 0. It never created
   the directory it was copying into, so the EFI variables, ACPI tables, network,
   block and TPM entries all failed to write and were left out, and a bundle

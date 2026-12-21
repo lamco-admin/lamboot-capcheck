@@ -65,9 +65,15 @@ baselines. With
 exit nonzero when something got worse.
 .TP
 .B snapshot \-\-bundle \fIDIR\fR
-Copy every input the checks read into a bundle, for
+Copy the inputs the checks read into a bundle, for
 .B \-\-offline\-bundle
-later or for a bug report.
+later. Only an explicit list is copied, so the Windows product key table
+(MSDM) and vendor EFI variables stay out. The bundle is created mode 0700,
+and it still holds the machine's serial number, UUID, host name, MAC addresses
+and kernel command line, which can contain secrets. Read it before sharing it,
+or attach the output of
+.B report
+instead, which is redacted.
 .TP
 .B evidence\-bundle \-\-output \fIDIR\fR
 Collect the evidence a shim review asks for.

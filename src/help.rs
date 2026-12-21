@@ -409,7 +409,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         offline_capable: false,
         lamboot_only: false,
         maturity: Maturity::Stable,
-        notes: "Captures sysfs/efivars/ACPI/SMBIOS/proc trees + auxiliary command output (efibootmgr/mokutil) into a self-contained directory replayable via --offline-bundle.",
+        notes: "Copies the inputs the checks read (DMI, the Secure Boot, Boot#### and shim EFI variables, the ACPI tables the checks parse, network, block and TPM entries, /proc and /etc/os-release) into a directory replayable via --offline-bundle. Nothing else is taken. The Windows product key table (MSDM) and vendor EFI variables stay out, and it does not run efibootmgr or mokutil. The bundle is mode 0700 and still holds this machine's serial number, UUID, host name, MAC addresses and kernel command line, so read it before you share it. `report` makes a redacted summary that is safe to attach.",
         see_also: &["--offline-bundle"],
         doc_url: "https://lamboot.dev/tools/capcheck/snapshot",
     },

@@ -374,6 +374,12 @@ fn main() -> ExitCode {
                     return ExitCode::from(e.exit_code() as u8);
                 }
                 eprintln!("snapshot bundle written to {}", bundle.display());
+                eprintln!(
+                    "warning: the bundle holds this machine's serial number, UUID, host name, MAC \
+                     addresses and kernel command line (which can contain secrets). It is mode \
+                     0700. Read it before sharing it; `lamboot-capcheck report` is the redacted \
+                     summary meant for bug reports."
+                );
             }
             Command::EvidenceBundle { output } => {
                 if let Err(e) = lamboot_capcheck::evidence_bundle::build(&ctx, &output) {

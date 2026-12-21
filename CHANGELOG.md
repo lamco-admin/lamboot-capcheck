@@ -7,6 +7,18 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- `snapshot` captured no directory contents and still exited 0. It never created
+  the directory it was copying into, so the EFI variables, ACPI tables, network,
+  block and TPM entries all failed to write and were left out, and a bundle
+  replayed as a machine with no network devices. It now copies an explicit allow
+  list. That list holds the Secure Boot, `Boot####` and shim EFI variables, the
+  ACPI tables the checks parse, the named files of each network, block and TPM
+  entry, and `/etc/os-release`. The Windows product key table (`MSDM`), `SLIC`
+  and vendor EFI variables are never copied. The bundle directory is mode 0700,
+  its files 0600, and the command warns that the bundle holds the serial number,
+  UUID, host name, MAC addresses and kernel command line. A write failure, or a
+  machine with nothing readable, is now an error. The help text no longer
+  claims that it runs `efibootmgr` or `mokutil`.
 - Redaction now covers what a real report carries. It missed compressed IPv6
   addresses (`fe80::1`), MAC addresses without separators, the host name, serial
   numbers (`serial 7XK9Q42`, `nvme-Model_SERIAL`, `wwn-0x...` and every

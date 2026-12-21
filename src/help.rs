@@ -426,7 +426,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         offline_capable: false,
         lamboot_only: false,
         maturity: Maturity::Experimental,
-        notes: "Produces a curated bundle aligned with the rhboot/shim-review documented input requirements: SB cert chain, db/dbx contents, SBAT entries, MOK list state, kernel signing chain.",
+        notes: "Produces a curated bundle aligned with the rhboot/shim-review documented input requirements: SB cert chain, db/dbx contents, SBAT entries and MOK list state, plus the TPM PCR values and the ACPI tables the checks read. It does not collect the kernel signing chain.",
         see_also: &["secure-boot", "shim-mok"],
         doc_url: "https://lamboot.dev/tools/capcheck/evidence-bundle",
     },

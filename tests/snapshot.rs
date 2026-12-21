@@ -161,3 +161,16 @@ fn nothing_to_capture_is_an_error() {
     let ctx = Context::from_target_root(empty.path()).unwrap();
     assert!(snapshot::capture(&ctx, out.path().join("bundle")).is_err());
 }
+
+#[test]
+fn the_evidence_bundle_collects_the_fadt_and_madt_by_their_sysfs_names() {
+    let host = machine();
+    let out = tempfile::tempdir().unwrap();
+    let ctx = Context::from_target_root(host.path()).unwrap();
+    lamboot_capcheck::evidence_bundle::build(&ctx, out.path().join("evidence")).unwrap();
+    let acpi = out.path().join("evidence/acpi");
+    assert!(acpi.join("FACP.bin").exists(), "the FADT was left out");
+    assert!(acpi.join("APIC.bin").exists(), "the MADT was left out");
+    let manifest = std::fs::read_to_string(out.path().join("evidence/manifest.json")).unwrap();
+    assert!(manifest.contains("acpi/FACP.bin") && manifest.contains("acpi/APIC.bin"));
+}

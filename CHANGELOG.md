@@ -7,6 +7,12 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- `evidence-bundle` collected neither the FADT nor the MADT, because it looked for
+  files named `FADT` and `MADT` and the kernel names them `FACP` and `APIC`. It
+  now writes `acpi/FACP.bin` and `acpi/APIC.bin`. `tpm/pcrs.txt` held the
+  one-line narrative of each check instead of the PCR values, and now lists
+  `PCR0` to `PCR7` as hex, or says why they could not be read. The help text no
+  longer promises a kernel signing chain, which was never collected.
 - A crafted EFI signature list no longer makes the `shim-mok` checks loop until
   memory runs out. A `SignatureHeaderSize` of `0xFFFFFFE4` with a
   `SignatureListSize` of zero wrapped the length check in 32-bit arithmetic, so

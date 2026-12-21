@@ -4,8 +4,9 @@
 //!   - report.json (full audit, schema v1)
 //!   - secure-boot/PK.esl, KEK.esl, db.esl, dbx.esl (raw EFI_SIGNATURE_LISTs)
 //!   - shim/MokListRT, MokListXRT, MokListTrustedRT, SbatLevelRT (raw bytes)
-//!   - tpm/PCR-0..7-SHA256.txt
-//!   - acpi/{table}.bin (FADT/MADT/MCFG/DMAR/TPM2)
+//!   - tpm/pcrs.txt (PCR 0 to 7, SHA-256 bank, as hex)
+//!   - acpi/{table}.bin (FACP, which is the FADT, and APIC, which is the MADT,
+//!     plus MCFG, DMAR, IVRS and TPM2)
 //!   - manifest.json (file inventory + SHA-256 hashes)
 //!
 //! All paths are copy-without-redaction (the evidence is meant to be uploaded
@@ -117,18 +118,7 @@ pub fn build(ctx: &Context, output_dir: impl AsRef<Path>) -> Result<()> {
         path: tpm_dir.clone(),
         source,
     })?;
-    if let Some(tpm_domain) = report
-        .domains
-        .iter()
-        .find(|d| d.name == crate::DomainName::Tpm)
-    {
-        let mut text = String::new();
-        let _ = writeln!(text, "# TPM 2.0 PCR readout (SHA-256)");
-        for c in &tpm_domain.checks {
-            if c.name.starts_with("tpm.pcr-") {
-                let _ = writeln!(text, "{}: {}", c.name, c.human);
-            }
-        }
+    if let Some(text) = pcr_listing(&report) {
         let dst = tpm_dir.join("pcrs.txt");
         fs::write(&dst, text).map_err(|source| CapcheckError::Io {
             path: dst.clone(),
@@ -143,7 +133,8 @@ pub fn build(ctx: &Context, output_dir: impl AsRef<Path>) -> Result<()> {
         path: acpi_dir.clone(),
         source,
     })?;
-    for table_name in &["FADT", "MADT", "MCFG", "DMAR", "IVRS", "TPM2"] {
+    // Linux names the tables by signature, so the FADT is FACP and the MADT is APIC.
+    for table_name in &["FACP", "APIC", "MCFG", "DMAR", "IVRS", "TPM2"] {
         let src = ctx.path(format!("/sys/firmware/acpi/tables/{}", table_name));
         if !src.exists() {
             continue;
@@ -168,6 +159,33 @@ pub fn build(ctx: &Context, output_dir: impl AsRef<Path>) -> Result<()> {
         source,
     })?;
     Ok(())
+}
+
+/// The PCR values the `tpm.pcr-read` check recorded, one `PCRn: hex` line each.
+/// `None` when the report has no TPM domain.
+fn pcr_listing(report: &crate::CapcheckReport) -> Option<String> {
+    let tpm = report
+        .domains
+        .iter()
+        .find(|d| d.name == crate::DomainName::Tpm)?;
+    let mut text = String::from("# TPM 2.0 PCR readout (SHA-256)\n");
+    let read = tpm.checks.iter().find(|c| c.name == "tpm.pcr-read");
+    let lines = read
+        .and_then(|c| c.verification.as_ref())
+        .and_then(|v| v.get("pcrs_hex"))
+        .and_then(serde_json::Value::as_array);
+    match (read, lines) {
+        (_, Some(lines)) => {
+            for line in lines.iter().filter_map(serde_json::Value::as_str) {
+                let _ = writeln!(text, "{line}");
+            }
+        }
+        (Some(check), None) => {
+            let _ = writeln!(text, "# not read: {}", check.human);
+        }
+        (None, None) => text.push_str("# not read: no TPM was available\n"),
+    }
+    Some(text)
 }
 
 fn add_to_manifest(manifest: &mut Manifest, file_path: &Path, rel_name: &str) -> Result<()> {
@@ -199,4 +217,66 @@ struct FileEntry {
     path: String,
     size_bytes: u64,
     sha256: String,
+}
+
+#[cfg(test)]
+#[expect(clippy::unwrap_used, reason = "test assertions")]
+mod tests {
+    use super::*;
+    use crate::report::{CheckResult, DomainResult, Status};
+
+    fn report_with(checks: Vec<CheckResult>) -> crate::CapcheckReport {
+        let mut report = crate::CapcheckReport {
+            schema_version: 1,
+            capcheck_version: "test".to_string(),
+            lamboot_tools_umbrella_version: "test".to_string(),
+            generated_at: chrono::Utc::now(),
+            system: crate::report::SystemSummary {
+                manufacturer: None,
+                product: None,
+                bios_vendor: None,
+                bios_version: None,
+                bios_date: None,
+                hostname: None,
+                host_uuid: None,
+                boot_mode: crate::report::BootMode::Uefi,
+                hypervisor: None,
+                kernel_release: None,
+                os_release_id: None,
+                os_release_id_like: Vec::new(),
+                os_release_codename: None,
+            },
+            domains: Vec::new(),
+            quirks_matched: Vec::new(),
+            summary: crate::ReportSummary::default(),
+            command: None,
+        };
+        report.domains.push(DomainResult {
+            name: crate::DomainName::Tpm,
+            status: Status::Pass,
+            checks,
+        });
+        report
+    }
+
+    #[test]
+    fn the_pcr_file_carries_the_values_not_the_narrative() {
+        let read = CheckResult::pass("tpm.pcr-read", "Read 8 PCRs in SHA-256 bank successfully")
+            .with_verification(serde_json::json!({
+                "pcrs_hex": ["PCR0: 00aa", "PCR1: 11bb"],
+            }));
+        let text = pcr_listing(&report_with(vec![read])).unwrap();
+        assert!(text.contains("PCR0: 00aa\nPCR1: 11bb\n"), "{text}");
+        assert!(!text.contains("successfully"), "{text}");
+    }
+
+    #[test]
+    fn a_failed_pcr_read_says_so_instead_of_writing_nothing() {
+        let read = CheckResult::error("tpm.pcr-read", "TPM2_PCR_Read failed: busy");
+        let text = pcr_listing(&report_with(vec![read])).unwrap();
+        assert!(
+            text.contains("not read: TPM2_PCR_Read failed: busy"),
+            "{text}"
+        );
+    }
 }

@@ -54,7 +54,22 @@ fn realistic_root() -> tempfile::TempDir {
     plant(
         r,
         "etc/kernel/cmdline",
-        b"root=/dev/mapper/vg-root ro netconsole=@192.168.7.9/eth0 password=S3cret!\n",
+        b"root=/dev/mapper/vg-root ro netconsole=@192.168.7.9/eth0 fe80::b226:28ff:feaa:bbcc 2001:db8::17 password=S3cret!\n",
+    );
+    plant(
+        r,
+        "sys/firmware/efi/efivars/Boot0001-8be4df61-93ca-11d2-aa0d-00e098032b8c",
+        b"\x07\0\0\0\x01\0\0\0PXEv4 (MAC:B02628AABBCC) b02628aabbcc",
+    );
+    plant(
+        r,
+        "sys/firmware/acpi/tables/MSDM",
+        &[
+            b"MSDM".as_slice(),
+            &[0; 52],
+            b"VK7JG-NPHTM-C97JM-9MPGT-3V66T",
+        ]
+        .concat(),
     );
     plant(r, "etc/os-release", b"ID=debian\n");
     plant(r, "sys/class/net/eno1/address", b"b0:26:28:aa:bb:cc\n");
@@ -138,4 +153,92 @@ fn redacted_json_keeps_the_fields_lamboot_install_reads() {
             .map(|c| c["claim"]["deployed_mode"].clone())
     };
     assert_eq!(state(&plain), state(&redacted));
+}
+
+/// Every identifier the fixture plants, in the forms a report might print it.
+const PLANTED: &[&str] = &[
+    "7XK9Q42",
+    "CNIVC0098",
+    "4c4c4544-0058-4b10-8039-b7c04f513432",
+    "payroll-db01",
+    "corp.example.com",
+    "b0:26:28:aa:bb:cc",
+    "B0:26:28:AA:BB:CC",
+    "B02628AABBCC",
+    "b02628aabbcc",
+    "10.1.2.3",
+    "10.1.2.1",
+    "192.168.7.9",
+    "fe80::b226:28ff:feaa:bbcc",
+    "2001:db8::17",
+    "hunter2",
+    "SECRETKEY",
+    "S3cret!",
+    "9f1c2b3a-1111-2222-3333-444455556666",
+    "VK7JG-NPHTM-C97JM-9MPGT-3V66T",
+];
+
+fn assert_no_leaks(text: &str, label: &str) {
+    for planted in PLANTED {
+        assert!(
+            !text.to_lowercase().contains(&planted.to_lowercase()),
+            "{label} leaks {planted}"
+        );
+    }
+}
+
+#[test]
+fn redact_removes_every_planted_identifier_in_every_format() {
+    let (_dir, report) = audit_realistic();
+    for format in FORMATS {
+        assert_no_leaks(&render(&report, format, true), &format!("{format:?}"));
+    }
+}
+
+#[test]
+fn the_fixture_really_carries_the_identifiers() {
+    let (_dir, report) = audit_realistic();
+    let json = render(&report, OutputFormat::Json, false).to_lowercase();
+    for planted in [
+        "7xk9q42",
+        "payroll-db01",
+        "hunter2",
+        "fe80::b226:28ff:feaa:bbcc",
+    ] {
+        assert!(json.contains(planted), "fixture lost {planted}");
+    }
+}
+
+#[test]
+fn the_command_line_redacts_every_format_end_to_end() {
+    let dir = realistic_root();
+    for format in ["human", "json", "junit-xml", "markdown", "csv", "sarif"] {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_lamboot-capcheck"))
+            .args(["--target-root"])
+            .arg(dir.path())
+            .args(["--redact", "--format", format, "audit"])
+            .output()
+            .unwrap();
+        assert_no_leaks(&String::from_utf8_lossy(&out.stdout), format);
+        assert_no_leaks(&String::from_utf8_lossy(&out.stderr), format);
+    }
+}
+
+#[test]
+fn redaction_is_stable_when_applied_twice() {
+    let (_dir, report) = audit_realistic();
+    let once = lamboot_capcheck::redact::redact_report(&report);
+    let twice = lamboot_capcheck::redact::redact_report(&once);
+    assert!(
+        serde_json::to_value(&once).unwrap() == serde_json::to_value(&twice).unwrap(),
+        "a second redaction changed the report"
+    );
+}
+
+#[test]
+fn redaction_keeps_the_uefi_variable_namespaces_readable() {
+    let (_dir, report) = audit_realistic();
+    let json = render(&report, OutputFormat::Json, true);
+    assert!(json.contains("SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c"));
+    assert!(json.contains("db-d719b2cb-3d3a-4596-a3bc-dad00e67656f"));
 }

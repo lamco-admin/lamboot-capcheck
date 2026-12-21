@@ -7,6 +7,15 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- Redaction now covers what a real report carries. It missed compressed IPv6
+  addresses (`fe80::1`), MAC addresses without separators, the host name, serial
+  numbers (`serial 7XK9Q42`, `nvme-Model_SERIAL`, `wwn-0x...` and every
+  serial field by name), email addresses, Windows product keys, 32-digit machine
+  ids, and secrets on the kernel command line (`cryptpass=`, `password=`,
+  `rd.luks.key=`) and in URLs. Host names and serials found in a dedicated field
+  are also scrubbed wherever the same text recurs. Version numbers such as
+  `BIOS 1.2.3.4` and the UEFI variable GUIDs are no longer mistaken for
+  addresses or identifiers, and byte counts no longer count as serial numbers.
 - `--redact` now applies to every output format. It took effect only for Markdown;
   the JSON, SARIF, JUnit XML, CSV and human output still carried MAC addresses,
   IP addresses and UUIDs. The report is redacted once, before a formatter sees

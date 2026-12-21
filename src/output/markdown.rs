@@ -54,7 +54,7 @@ fn render(report: &CapcheckReport, redacted: bool) -> String {
         let _ = writeln!(out, "**Hypervisor:** {}  ", h);
     }
     if redacted {
-        let _ = writeln!(out, "**Redaction:** ON (serials, MACs, UUIDs scrubbed)");
+        let _ = writeln!(out, "**Redaction:** ON (serials, host name, MACs, IP addresses, UUIDs and command line secrets scrubbed)");
     }
 
     let _ = writeln!(out);

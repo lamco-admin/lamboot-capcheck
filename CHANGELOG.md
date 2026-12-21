@@ -4,6 +4,14 @@ All notable changes to lamboot-capcheck are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- The lock file now pins serde_json 1.0.157 (was 1.0.154, which `cargo audit` and
+  `cargo deny` flag as RUSTSEC-2026-0649, -0650 and -0659) and serde 1.0.230 (the
+  1.0.229 lock entry is yanked). `cargo install --locked` and the static binaries
+  lamboot-tools vendors build from this lock file.
+
 ## [0.1.5]
 
 ### Added

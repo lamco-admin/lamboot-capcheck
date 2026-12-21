@@ -44,6 +44,17 @@ pub struct OfflineBundle(pub PathBuf);
 #[derive(Debug, Clone)]
 pub struct TargetRoot(pub PathBuf);
 
+/// A missing or non-directory root would make every check skip or pass on an
+/// empty tree, so a typo in the path looked like a clean machine.
+fn require_directory(path: &Path, what: &str) -> Result<()> {
+    if path.is_dir() {
+        return Ok(());
+    }
+    Err(crate::error::CapcheckError::InputUnavailable {
+        what: format!("{what} {} is not a directory", path.display()),
+    })
+}
+
 impl SystemContext {
     /// Default context: read from `/` on the running system.
     pub fn from_running_system() -> Result<Self> {
@@ -57,6 +68,7 @@ impl SystemContext {
 
     /// Read inputs from an offline bundle directory.
     pub fn from_offline_bundle(bundle: impl AsRef<Path>) -> Result<Self> {
+        require_directory(bundle.as_ref(), "offline bundle")?;
         Ok(Self {
             target_root: bundle.as_ref().to_path_buf(),
             mode: ContextMode::Offline,
@@ -67,6 +79,7 @@ impl SystemContext {
 
     /// Treat an arbitrary mounted path as if it were /.
     pub fn from_target_root(root: impl AsRef<Path>) -> Result<Self> {
+        require_directory(root.as_ref(), "target root")?;
         Ok(Self {
             target_root: root.as_ref().to_path_buf(),
             mode: ContextMode::Offline,

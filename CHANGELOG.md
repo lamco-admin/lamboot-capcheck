@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- Failures that exited 0 now fail. `--target-root` or `--offline-bundle` naming a
+  path that isn't a directory (a typo, a plain file) audited an empty tree and
+  reported a clean machine; it now exits 7, as the manual says. `check` with a name
+  no check has exits 1. `report` exits with the audit's code instead of always 0.
+  A report that can't be written to `--output` exits 1 instead of keeping the
+  audit's code. A command line usage error exits 1 instead of 2, which means a
+  check warned.
 - Writing to a closed pipe is no longer a panic. `lamboot-capcheck quirks --list |
   head -c 10` exited 101 with a backtrace message because every `print!` panicked on
   `EPIPE`. Output now goes through a writer that stops quietly when the reader has

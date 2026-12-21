@@ -36,7 +36,16 @@ macro_rules! outln {
 }
 
 fn main() -> ExitCode {
-    let cli = Cli::parse();
+    // clap's own exit code for a usage error is 2, which this tool uses for
+    // "a check warned". A usage error is an error, so exit 1.
+    let cli = match Cli::try_parse() {
+        Ok(cli) => cli,
+        Err(e) => {
+            let code = u8::from(e.use_stderr());
+            let _ = e.print();
+            return ExitCode::from(code);
+        }
+    };
 
     // Layered config: defaults < /etc < XDG < env < CLI
     let cfg = lamboot_capcheck::config::Config::load_layered();
@@ -164,6 +173,7 @@ fn main() -> ExitCode {
 
     let mut last_report: Option<lamboot_capcheck::CapcheckReport> = None;
     let mut effective_exit: i32 = 0;
+    let mut output_failed = false;
 
     for cmd in commands {
         match cmd {
@@ -171,7 +181,8 @@ fn main() -> ExitCode {
                 Ok(r) => {
                     let r = apply_strict_and_lamboot(r, strict, cli.lamboot, &ctx);
                     effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
-                    emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                    output_failed |=
+                        !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                     last_report = Some(r);
                 }
                 Err(e) => {
@@ -183,7 +194,8 @@ fn main() -> ExitCode {
                 match lamboot_capcheck::discover_only(&ctx, &domains) {
                     Ok(r) => {
                         effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
-                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        output_failed |=
+                            !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                         last_report = Some(r);
                     }
                     Err(e) => {
@@ -195,7 +207,8 @@ fn main() -> ExitCode {
             Command::Verify { domains } => match lamboot_capcheck::verify_only(&ctx, &domains) {
                 Ok(r) => {
                     effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
-                    emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                    output_failed |=
+                        !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                     last_report = Some(r);
                 }
                 Err(e) => {
@@ -223,12 +236,21 @@ fn main() -> ExitCode {
                         for d in &mut r.domains {
                             d.checks.retain(|c| c.name == check_name);
                         }
+                        if r.domains.iter().all(|d| d.checks.is_empty()) {
+                            eprintln!(
+                                "lamboot-capcheck: `{}` is not a check in the {} domain",
+                                check_name, dom_str
+                            );
+                            effective_exit = 1;
+                            continue;
+                        }
                         r.summary = lamboot_capcheck::report::ReportSummary::from_results(
                             &r.domains,
                             &r.quirks_matched,
                         );
                         effective_exit = r.summary.exit_code;
-                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        output_failed |=
+                            !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                         last_report = Some(r);
                     }
                     Err(e) => {
@@ -259,7 +281,8 @@ fn main() -> ExitCode {
                 ) {
                     Ok(r) => {
                         effective_exit = r.summary.exit_code;
-                        emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
+                        output_failed |=
+                            !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                         last_report = Some(r);
                     }
                     Err(e) => {
@@ -418,7 +441,7 @@ fn main() -> ExitCode {
                     };
                     let f = lamboot_capcheck::output::pick_with(format, opts);
                     match f.format(r) {
-                        Ok(text) => write_or_print(&text, &path),
+                        Ok(text) => output_failed |= !write_or_print(&text, &path),
                         Err(e) => {
                             eprintln!("output: {}", e);
                             return ExitCode::from(1);
@@ -442,12 +465,13 @@ fn main() -> ExitCode {
                 };
                 let f = lamboot_capcheck::output::pick_with(OutputFormat::Markdown, opts);
                 match f.format(&report) {
-                    Ok(text) => write_or_print(&text, &cli.output),
+                    Ok(text) => output_failed |= !write_or_print(&text, &cli.output),
                     Err(e) => {
                         eprintln!("report: {}", e);
                         return ExitCode::from(1);
                     }
                 }
+                effective_exit = pick_exit(report.summary.exit_code, exit_on_fail, &report);
                 last_report = Some(report);
             }
             Command::Plugins(action) => {
@@ -515,8 +539,8 @@ fn main() -> ExitCode {
         }
     }
 
-    let _ = PathBuf::new();
-    ExitCode::from(effective_exit as u8)
+    // A report that could not be written is lost, whatever the audit found.
+    ExitCode::from(if output_failed { 1 } else { effective_exit } as u8)
 }
 
 /// The report an earlier command in the chain produced, or a fresh audit when
@@ -648,7 +672,7 @@ fn emit_report(
     ansi: bool,
     redact_pref: Option<bool>,
     output: &Option<PathBuf>,
-) {
+) -> bool {
     let opts = lamboot_capcheck::output::FormatterOptions {
         ansi,
         redact: resolve_redact(redact_pref, format),
@@ -656,7 +680,10 @@ fn emit_report(
     let f = lamboot_capcheck::output::pick_with(format, opts);
     match f.format(report) {
         Ok(text) => write_or_print(&text, output),
-        Err(e) => eprintln!("lamboot-capcheck: format error: {}", e),
+        Err(e) => {
+            eprintln!("lamboot-capcheck: format error: {}", e);
+            false
+        }
     }
 }
 
@@ -667,12 +694,14 @@ fn resolve_redact(pref: Option<bool>, format: OutputFormat) -> bool {
     }
 }
 
-fn write_or_print(text: &str, output: &Option<PathBuf>) {
+fn write_or_print(text: &str, output: &Option<PathBuf>) -> bool {
     if let Some(p) = output {
         if let Err(e) = std::fs::write(p, text) {
             eprintln!("lamboot-capcheck: write {}: {}", p.display(), e);
+            return false;
         }
     } else {
         out!("{}", text);
     }
+    true
 }

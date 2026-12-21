@@ -139,7 +139,7 @@ Write the output to
 instead of standard output.
 .TP
 .B \-\-offline\-bundle \fIPATH\fR
-Read the inputs from a bundle directory or tarball made by
+Read the inputs from a bundle directory made by
 .B snapshot
 instead of from the running system.
 .TP
@@ -149,19 +149,19 @@ Treat
 as the root file system, to check a mounted system offline.
 .TP
 .B \-\-lamboot
-Add the checks for the LamBoot bootloader.
+Accepted for compatibility. It has no effect on the output in this version.
 .TP
 .B \-\-redact
-Redact personal data (serial numbers, MAC addresses, UUIDs). The default for
-Markdown.
+Redact personal data in every output format: serial numbers, the host name,
+MAC and IP addresses, UUIDs, email addresses and secrets on the kernel command
+line. The default for Markdown.
 .TP
 .B \-\-no\-redact
 Keep personal data. The default for JSON.
 .TP
 .B \-\-schema\-version \fIN\fR
-Write output in schema version
-.I N
-instead of the latest.
+Accepted for compatibility. Only schema version 1 exists, and the output is
+always version 1.
 .TP
 .B \-\-plugin\-dir \fIDIR\fR
 Also look for plugins in
@@ -178,7 +178,8 @@ Exit with status 8 when any check fails.
 Count warnings as failures.
 .TP
 .B \-\-timeout \fISECONDS\fR
-Time limit for each check. The default is 30.
+Accepted for compatibility. Checks aren't given a time limit yet, so the value
+isn't enforced.
 .TP
 .B \-\-threads \fIN\fR
 Domains to run at once. The default is the number of CPUs, at most 8.

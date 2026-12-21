@@ -684,7 +684,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
             ("--validate", "Validate the quirks DB schema (CI use)"),
             (
                 "--diff-runtime",
-                "Diff against lamboot-core firmware_quirks (requires --lamboot)",
+                "Diff against lamboot-core firmware_quirks (needs a build with the lamboot-integration feature and --lamboot)",
             ),
         ],
         examples: &[
@@ -732,7 +732,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         name: "--lamboot",
         aliases: &[],
         category: Category::LamBootIntegration,
-        summary: "Enable LamBoot-specific add-ons (readiness verdict, install hints, runtime quirks mirror)",
+        summary: "Accepted for compatibility; no effect on the output yet",
         syntax: "(global flag) --lamboot [subcommand...]",
         args: &[],
         examples: &[
@@ -744,7 +744,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         offline_capable: true,
         lamboot_only: true,
         maturity: Maturity::Stable,
-        notes: "Layer 2 add-ons require the `lamboot-integration` feature (enabled by default). When off, --lamboot fails gracefully with a build-time advisory.",
+        notes: "Accepted for compatibility. It has no effect on the output in this version: the LamBoot add-ons exist only in builds with the opt-in `lamboot-integration` feature, and even there --lamboot only prints a notice.",
         see_also: &["dmi-quirks"],
         doc_url: "https://lamboot.dev/tools/capcheck/lamboot",
     },

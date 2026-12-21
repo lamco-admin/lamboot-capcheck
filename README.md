@@ -28,18 +28,24 @@ lamboot-capcheck --json               # machine-readable
 lamboot-capcheck verify secure-boot   # a single domain
 lamboot-capcheck verify firmware-id boot-mode --json   # chained
 lamboot-capcheck help secure-boot     # per-domain help
-lamboot-capcheck evidence-bundle out/ # capture a portable evidence bundle
-lamboot-capcheck baseline-save b.json # snapshot; `baseline-diff` detects drift
+lamboot-capcheck evidence-bundle --output out/   # capture a portable evidence bundle
+lamboot-capcheck baseline save b.json            # record the current state
+lamboot-capcheck baseline diff b.json            # report drift from it
+lamboot-capcheck snapshot --bundle dir/          # copy the inputs for --offline-bundle
 ```
 
-Exit codes: `0` ok, `1` input error, `2` drift/finding (where applicable),
-`3` internal error.
+Exit codes: `0` nothing to report, `1` error (including a usage error), `2` a check
+warned, `4` a critical quirk matched, `7` an input isn't available, `8` a check
+failed. The manual page (`man lamboot-capcheck`) has the full list.
+
+`--timeout`, `--schema-version` and `--lamboot` are accepted and have no effect
+on the output yet.
 
 ## What it audits
 
 Twelve firmware/platform domains:
 
-`secure-boot` · `shim-mok` · `tpm2` · `acpi` · `uefi-runtime` · `boot-mode` ·
+`secure-boot` · `shim-mok` · `tpm` · `acpi` · `uefi-runtime` · `boot-mode` ·
 `cpu-platform` · `hypervisor` · `network-boot` · `storage-boot` · `firmware-id` ·
 `dmi-quirks`
 
@@ -51,14 +57,14 @@ gotchas with severity, impact, and remediation.
 ## Output
 
 Human, JSON, markdown, and **JUnit XML** (for wiring boot-readiness into CI).
-Reports support output **redaction**, portable **evidence bundles**, and
+Reports support output **redaction** in every format, portable **evidence bundles**, and
 **baseline** snapshot/diff for drift detection.
 
 ## Cargo features
 
 | Feature | Default | Purpose |
 |---|---|---|
-| `smbios` | yes | SMBIOS/DMI decoding (`smbios-lib`) |
+| `smbios` | yes | Does nothing. Kept so feature lists that name it still build; DMI is read from sysfs |
 | `x509` | yes | Secure Boot certificate parsing (`x509-parser`) |
 | `lamboot-integration` | **no** | LamBoot-specific add-ons (derives `lamboot-install` flags from a report). Opt-in, so the default build is vendor-neutral. |
 | `tpm` | no | Deep TPM 2.0 coverage via `tss-esapi` (planned, see ROADMAP) |

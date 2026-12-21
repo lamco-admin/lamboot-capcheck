@@ -47,7 +47,6 @@ regex = "1.11"
 sha2 = "0.11"
 
 # Optional / feature-gated below
-smbios-lib = { version = "0.9", optional = true }
 x509-parser = { version = "0.18", optional = true }
 
 [dev-dependencies]
@@ -59,7 +58,9 @@ walkdir = "2.5"
 # Vendor-neutral core by default. lamboot-integration (lamboot-install hint
 # derivation) is opt-in, so `cargo install lamboot-capcheck` is firmware-neutral.
 default = ["smbios", "x509"]
-smbios = ["dep:smbios-lib"]
+# Kept so a feature list that names it still builds. DMI is read from sysfs, and
+# the smbios-lib dependency it once pulled in was never used.
+smbios = []
 x509 = ["dep:x509-parser"]
 # LamBoot-specific add-ons. Default-on today; the publish-prep decision (see
 # ROADMAP.md) is whether a vendor-neutral published tool should default this off.

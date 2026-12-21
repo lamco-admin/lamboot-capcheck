@@ -590,7 +590,7 @@ fn apply_strict_and_lamboot(
         let _ = lamboot_capcheck::lamboot::assess(ctx, &r);
         // Verdict is embedded in the report by future schema v2; for now,
         // emit it to stderr at info-level.
-        eprintln!("LamBoot verdict computed (--lamboot)");
+        eprintln!("--lamboot: the LamBoot verdict is not part of the output in this version");
     }
     r
 }

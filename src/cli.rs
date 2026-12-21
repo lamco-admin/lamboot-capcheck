@@ -44,7 +44,7 @@ pub struct Cli {
     #[arg(long)]
     pub output: Option<PathBuf>,
 
-    /// Read inputs from a bundle directory or tarball instead of /sys
+    /// Read inputs from a bundle directory made by `snapshot` instead of /sys
     #[arg(long)]
     pub offline_bundle: Option<PathBuf>,
 
@@ -52,11 +52,12 @@ pub struct Cli {
     #[arg(long)]
     pub target_root: Option<PathBuf>,
 
-    /// Enable Layer 2 LamBoot-integration add-ons
+    /// Accepted for compatibility. It has no effect on the output in this version
     #[arg(long)]
     pub lamboot: bool,
 
-    /// Redact PII (serials, MACs, UUIDs); default in --markdown
+    /// Redact identifiers in every output format (serial numbers, host name, MAC and IP
+    /// addresses, UUIDs, command line secrets); the default for markdown
     #[arg(long)]
     pub redact: bool,
 
@@ -64,7 +65,8 @@ pub struct Cli {
     #[arg(long, conflicts_with = "redact")]
     pub no_redact: bool,
 
-    /// Pin output schema version (default: latest)
+    /// Accepted for compatibility. Only schema version 1 exists, and the output is
+    /// always version 1
     #[arg(long)]
     pub schema_version: Option<u32>,
 
@@ -84,7 +86,8 @@ pub struct Cli {
     #[arg(long)]
     pub strict: bool,
 
-    /// Per-check timeout in seconds (default: 30)
+    /// Accepted for compatibility. Checks aren't given a time limit yet, so the value
+    /// (also settable with CAPCHECK_TIMEOUT_SECS) isn't enforced
     #[arg(long, default_value_t = 30)]
     pub timeout: u64,
 

@@ -6,6 +6,17 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- The help text, manual page and README no longer describe behavior that doesn't
+  exist. `--timeout` (and `CAPCHECK_TIMEOUT_SECS`), `--schema-version` and
+  `--lamboot` are still accepted and are documented as having no effect yet.
+  `--offline-bundle` takes a directory, not a tarball. The README now shows the
+  real syntax (`baseline save`, `baseline diff`, `evidence-bundle --output`), the
+  `tpm` domain name and the real exit codes. `--lamboot` no longer prints that it
+  computed a verdict it then discards.
+- The unused `smbios-lib` dependency is gone. The `smbios` feature is kept as an
+  empty feature so a feature list that names it still builds.
+
 ### Fixed
 - Failures that exited 0 now fail. `--target-root` or `--offline-bundle` naming a
   path that isn't a directory (a typo, a plain file) audited an empty tree and

@@ -13,6 +13,28 @@ use lamboot_capcheck::{
     cli::{Cli, Command, OutputFormat, PluginsAction, QuirksAction, parse_commands},
 };
 
+/// Write to stdout without panicking when the reader has gone away.
+/// `quirks --list | head` closes the pipe early, which is not an error.
+fn write_stdout(args: std::fmt::Arguments<'_>) {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    if let Err(e) = stdout.write_fmt(args).and_then(|()| stdout.flush()) {
+        if e.kind() != std::io::ErrorKind::BrokenPipe {
+            eprintln!("lamboot-capcheck: write to stdout: {}", e);
+            std::process::exit(1);
+        }
+        std::process::exit(0);
+    }
+}
+
+macro_rules! out {
+    ($($arg:tt)*) => { write_stdout(format_args!($($arg)*)) };
+}
+
+macro_rules! outln {
+    ($($arg:tt)*) => { write_stdout(format_args!("{}\n", format_args!($($arg)*))) };
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
 
@@ -35,7 +57,7 @@ fn main() -> ExitCode {
 
     // Early-exit special flags
     if cli.protocol_version {
-        println!("{}", lamboot_capcheck::report::CURRENT_SCHEMA_VERSION);
+        outln!("{}", lamboot_capcheck::report::CURRENT_SCHEMA_VERSION);
         return ExitCode::SUCCESS;
     }
     if cli.capabilities {
@@ -48,12 +70,12 @@ fn main() -> ExitCode {
             "formats": ["human", "json", "junit-xml", "markdown", "csv", "sarif"],
             "quirks_count": lamboot_capcheck::quirks::quirks_db().len(),
         });
-        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        outln!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
         return ExitCode::SUCCESS;
     }
     if cli.schema_dump {
         let schema = build_json_schema();
-        println!(
+        outln!(
             "{}",
             serde_json::to_string_pretty(&schema).unwrap_or_default()
         );
@@ -218,7 +240,7 @@ fn main() -> ExitCode {
             Command::Help { topic } => {
                 if let Some(t) = topic {
                     if let Some(text) = lamboot_capcheck::help::detail_help(&t) {
-                        print!("{}", text)
+                        out!("{}", text)
                     } else {
                         eprintln!(
                             "lamboot-capcheck: no help entry for `{}` - try `lamboot-capcheck help`",
@@ -227,7 +249,7 @@ fn main() -> ExitCode {
                         return ExitCode::from(1);
                     }
                 } else {
-                    print!("{}", lamboot_capcheck::help::full_help());
+                    out!("{}", lamboot_capcheck::help::full_help());
                 }
             }
             Command::Quirks(action) => match action {
@@ -247,18 +269,18 @@ fn main() -> ExitCode {
                 },
                 QuirksAction::List => {
                     let db = lamboot_capcheck::quirks::quirks_db();
-                    println!("{} quirk(s) in compiled-in database:", db.len());
+                    outln!("{} quirk(s) in compiled-in database:", db.len());
                     for q in db.all() {
-                        println!("\n  {}", q.id);
-                        println!("    severity: {}", q.severity);
-                        println!("    title:    {}", q.summary.title);
-                        println!("    one-line: {}", q.summary.one_line);
+                        outln!("\n  {}", q.id);
+                        outln!("    severity: {}", q.severity);
+                        outln!("    title:    {}", q.summary.title);
+                        outln!("    one-line: {}", q.summary.one_line);
                     }
                 }
                 QuirksAction::Validate => {
                     let db = lamboot_capcheck::quirks::quirks_db();
                     match db.validate() {
-                        Ok(()) => println!("OK: {} quirks validated", db.len()),
+                        Ok(()) => outln!("OK: {} quirks validated", db.len()),
                         Err(e) => {
                             eprintln!("validation FAILED: {}", e);
                             return ExitCode::from(1);
@@ -270,7 +292,7 @@ fn main() -> ExitCode {
                     if cli.lamboot || cfg.lamboot == Some(true) {
                         let diff =
                             lamboot_capcheck::lamboot::quirks_mirror::diff_against_core(&ctx);
-                        println!(
+                        outln!(
                             "{}",
                             serde_json::to_string_pretty(&diff).unwrap_or_default()
                         );
@@ -320,7 +342,7 @@ fn main() -> ExitCode {
                     }
                 };
                 let diff = lamboot_capcheck::baseline::diff(&baseline, &current);
-                println!(
+                outln!(
                     "{}",
                     serde_json::to_string_pretty(&diff).unwrap_or_default()
                 );
@@ -354,7 +376,7 @@ fn main() -> ExitCode {
                     }
                 };
                 let diff = lamboot_capcheck::baseline::diff(&a_r, &b_r);
-                println!(
+                outln!(
                     "{}",
                     serde_json::to_string_pretty(&diff).unwrap_or_default()
                 );
@@ -440,7 +462,7 @@ fn main() -> ExitCode {
                 let (plugins, errors) = lamboot_capcheck::plugins::discover(&dirs);
                 match action {
                     PluginsAction::List => {
-                        println!(
+                        outln!(
                             "{}",
                             serde_json::to_string_pretty(&serde_json::json!({
                                 "plugins": plugins.iter().map(|p| serde_json::json!({
@@ -456,7 +478,7 @@ fn main() -> ExitCode {
                     }
                     PluginsAction::Describe { name } => {
                         if let Some(p) = plugins.iter().find(|p| p.manifest.name == name) {
-                            println!(
+                            outln!(
                                 "{}",
                                 serde_json::to_string_pretty(&p.manifest).unwrap_or_default()
                             );
@@ -474,7 +496,7 @@ fn main() -> ExitCode {
                                 }
                             });
                             match lamboot_capcheck::plugins::execute(&p.path, &stdin.to_string()) {
-                                Ok(v) => println!(
+                                Ok(v) => outln!(
                                     "{}",
                                     serde_json::to_string_pretty(&v).unwrap_or_default()
                                 ),
@@ -651,6 +673,6 @@ fn write_or_print(text: &str, output: &Option<PathBuf>) {
             eprintln!("lamboot-capcheck: write {}: {}", p.display(), e);
         }
     } else {
-        print!("{}", text);
+        out!("{}", text);
     }
 }

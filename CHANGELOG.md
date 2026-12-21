@@ -7,6 +7,10 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- Writing to a closed pipe is no longer a panic. `lamboot-capcheck quirks --list |
+  head -c 10` exited 101 with a backtrace message because every `print!` panicked on
+  `EPIPE`. Output now goes through a writer that stops quietly when the reader has
+  gone away and reports any other write error with exit code 1.
 - Offline mode no longer probes the machine running the tool. The
   `esp-free-space` check ran `df` on the mount point listed in the inspected
   root's `/proc/mounts`, and `lvm-thin-root` ran `lvs` on the volume named on its

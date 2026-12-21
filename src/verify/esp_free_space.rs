@@ -7,13 +7,22 @@
 
 use std::ffi::CString;
 
-use crate::ctx::Context;
+use crate::ctx::{Context, ContextMode};
 use crate::report::{CheckResult, RemediationAction, Status};
 
 const WARN_BYTES: u64 = 80 * 1024 * 1024;
 const FAIL_BYTES: u64 = 32 * 1024 * 1024;
 
 pub fn run(ctx: &Context) -> CheckResult {
+    // The mount point comes from the inspected machine's /proc/mounts, but `df`
+    // measures the machine running capcheck, so offline it would report an
+    // unrelated filesystem.
+    if ctx.mode == ContextMode::Offline {
+        return CheckResult::skip(
+            "storage-boot.esp-free-space",
+            "Free space is not measured for an offline bundle or target root",
+        );
+    }
     let Ok(mounts) = ctx.read_to_string("/proc/mounts") else {
         return CheckResult::skip(
             "storage-boot.esp-free-space",

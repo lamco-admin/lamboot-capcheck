@@ -7,6 +7,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Fixed
+- Offline mode no longer probes the machine running the tool. The
+  `esp-free-space` check ran `df` on the mount point listed in the inspected
+  root's `/proc/mounts`, and `lvm-thin-root` ran `lvs` on the volume named on its
+  command line, so a `--target-root` or snapshot bundle reported the sizes and
+  volumes of the analyzing host. Both checks now skip with a message. A volume
+  name beginning with `-` is no longer passed to `lvs`, where it would have been
+  read as an option.
 - `evidence-bundle` collected neither the FADT nor the MADT, because it looked for
   files named `FADT` and `MADT` and the kernel names them `FACP` and `APIC`. It
   now writes `acpi/FACP.bin` and `acpi/APIC.bin`. `tpm/pcrs.txt` held the

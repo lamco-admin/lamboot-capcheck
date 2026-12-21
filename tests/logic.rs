@@ -143,6 +143,34 @@ fn path_resolution_is_rooted_and_slash_insensitive() {
 
 // ── A verify check, offline ───────────────────────────────────────────────
 
+/// A root whose mounts say `/usr` is vfat and whose command line puts the root
+/// on LVM. `/usr` and `lvs` both exist on the machine running the tests, so a
+/// probe that reaches for them reports that machine instead of the root.
+fn root_that_names_host_resources() -> tempfile::TempDir {
+    root_with(&[
+        ("proc/mounts", "/dev/sda1 /usr vfat rw 0 0\n"),
+        ("proc/cmdline", "root=/dev/mapper/vg-root ro\n"),
+    ])
+}
+
+#[test]
+fn esp_free_space_does_not_measure_the_analyzing_host_offline() {
+    let root = root_that_names_host_resources();
+    let ctx = Context::from_target_root(root.path()).unwrap();
+    let result = verify::esp_free_space::run(&ctx);
+    assert_eq!(result.status, Status::Skip, "{}", result.human);
+    assert!(result.verification.is_none());
+}
+
+#[test]
+fn lvm_thin_root_does_not_query_the_analyzing_host_offline() {
+    let root = root_that_names_host_resources();
+    let ctx = Context::from_offline_bundle(root.path()).unwrap();
+    let result = verify::lvm_thin_root::run(&ctx);
+    assert_eq!(result.status, Status::Skip, "{}", result.human);
+    assert!(result.human.contains("offline"), "{}", result.human);
+}
+
 #[test]
 fn esp_free_space_skips_without_proc_mounts() {
     let root = root_with(&[]);

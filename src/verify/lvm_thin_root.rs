@@ -7,10 +7,18 @@
 //! marking the system as affected by the lvm-thin-pool-not-supported-v1
 //! quirk. Returns Skip if root isn't LVM-managed.
 
-use crate::ctx::Context;
+use crate::ctx::{Context, ContextMode};
 use crate::report::CheckResult;
 
 pub fn run(ctx: &Context) -> CheckResult {
+    // `lvs` queries the machine running capcheck, not the inspected root, so
+    // offline it would describe an unrelated volume group.
+    if ctx.mode == ContextMode::Offline {
+        return CheckResult::skip(
+            "storage-boot.lvm-thin-root",
+            "LVM is not queried for an offline bundle or target root",
+        );
+    }
     let Ok(cmdline) = ctx.read_to_string("/proc/cmdline") else {
         return CheckResult::skip("storage-boot.lvm-thin-root", "Cannot read /proc/cmdline");
     };
@@ -19,7 +27,14 @@ pub fn run(ctx: &Context) -> CheckResult {
         return CheckResult::skip("storage-boot.lvm-thin-root", "Root device is not on LVM");
     };
 
-    let Some(segtype) = lookup_segtype(&lv_id) else {
+    // A name from the command line that starts with `-` would be read by lvs
+    // as an option.
+    let segtype = if lv_id.starts_with('-') {
+        None
+    } else {
+        lookup_segtype(&lv_id)
+    };
+    let Some(segtype) = segtype else {
         return CheckResult::skip(
             "storage-boot.lvm-thin-root",
             format!("Could not query lvs for {} (lvs missing or not LVM)", lv_id),

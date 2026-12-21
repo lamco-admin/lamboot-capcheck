@@ -12,6 +12,8 @@
 use regex::Regex;
 use std::sync::OnceLock;
 
+use crate::report::CapcheckReport;
+
 pub struct Redactor {
     enabled: bool,
 }
@@ -51,6 +53,90 @@ impl Redactor {
             }
             other => other,
         }
+    }
+}
+
+/// Report fields that carry structure rather than identity. Consumers such as
+/// lamboot-install read them, and the report must deserialize again, so
+/// redaction leaves them alone. Positions are dotted paths with array indexes
+/// left out.
+const STRUCTURAL_PATHS: &[&str] = &[
+    "schema_version",
+    "capcheck_version",
+    "lamboot_tools_umbrella_version",
+    "generated_at",
+    "system.boot_mode",
+    "domains.name",
+    "domains.status",
+    "domains.checks.name",
+    "domains.checks.status",
+    "domains.checks.severity",
+    "domains.checks.quirk_refs",
+    "domains.checks.actions.kind",
+    "domains.checks.actions.risk",
+    "quirks_matched.id",
+    "quirks_matched.severity",
+];
+
+/// Scrub a whole report in one pass, before any formatter sees it, so every
+/// output format (human, JSON, JUnit, Markdown, CSV, SARIF) carries the same
+/// redacted values.
+///
+/// If the report cannot be round-tripped through JSON the free text is dropped
+/// instead of passed through; a redaction request never yields identifiers.
+pub fn redact_report(report: &CapcheckReport) -> CapcheckReport {
+    let redactor = Redactor::new(true);
+    let scrubbed = serde_json::to_value(report)
+        .ok()
+        .map(|value| scrub_value(&redactor, value, ""))
+        .and_then(|value| serde_json::from_value::<CapcheckReport>(value).ok());
+    scrubbed.unwrap_or_else(|| CapcheckReport {
+        domains: Vec::new(),
+        quirks_matched: Vec::new(),
+        command: None,
+        system: crate::report::SystemSummary {
+            manufacturer: None,
+            product: None,
+            bios_vendor: None,
+            bios_version: None,
+            bios_date: None,
+            hostname: None,
+            host_uuid: None,
+            boot_mode: report.system.boot_mode,
+            hypervisor: None,
+            kernel_release: None,
+            os_release_id: None,
+            os_release_id_like: Vec::new(),
+            os_release_codename: None,
+        },
+        ..report.clone()
+    })
+}
+
+fn scrub_value(redactor: &Redactor, value: serde_json::Value, path: &str) -> serde_json::Value {
+    use serde_json::Value;
+    match value {
+        Value::String(s) if STRUCTURAL_PATHS.contains(&path) => Value::String(s),
+        Value::String(s) => Value::String(redactor.redact(&s)),
+        Value::Array(items) => Value::Array(
+            items
+                .into_iter()
+                .map(|item| scrub_value(redactor, item, path))
+                .collect(),
+        ),
+        Value::Object(map) => Value::Object(
+            map.into_iter()
+                .map(|(key, item)| {
+                    let child = if path.is_empty() {
+                        key.clone()
+                    } else {
+                        format!("{path}.{key}")
+                    };
+                    (key, scrub_value(redactor, item, &child))
+                })
+                .collect(),
+        ),
+        other => other,
     }
 }
 

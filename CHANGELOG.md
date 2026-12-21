@@ -6,6 +6,13 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- `--redact` now applies to every output format. It took effect only for Markdown;
+  the JSON, SARIF, JUnit XML, CSV and human output still carried MAC addresses,
+  IP addresses and UUIDs. The report is redacted once, before a formatter sees
+  it, so all formats carry the same scrubbed values. Check names, statuses,
+  quirk ids and the other fields `lamboot-install` reads are left as they are.
+
 ### Security
 - The lock file now pins serde_json 1.0.157 (was 1.0.154, which `cargo audit` and
   `cargo deny` flag as RUSTSEC-2026-0649, -0650 and -0659) and serde 1.0.230 (the

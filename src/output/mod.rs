@@ -34,7 +34,26 @@ pub fn pick(format: OutputFormat, ansi: bool) -> Box<dyn Formatter> {
     )
 }
 
+/// Redacts the report structure once, then hands it to the wrapped formatter.
+struct RedactingFormatter {
+    inner: Box<dyn Formatter>,
+}
+
+impl Formatter for RedactingFormatter {
+    fn format(&self, report: &CapcheckReport) -> Result<String, String> {
+        self.inner.format(&crate::redact::redact_report(report))
+    }
+}
+
 pub fn pick_with(format: OutputFormat, opts: FormatterOptions) -> Box<dyn Formatter> {
+    let formatter = pick_unredacted(format, &opts);
+    if opts.redact && format != OutputFormat::Markdown {
+        return Box::new(RedactingFormatter { inner: formatter });
+    }
+    formatter
+}
+
+fn pick_unredacted(format: OutputFormat, opts: &FormatterOptions) -> Box<dyn Formatter> {
     match format {
         OutputFormat::Human => Box::new(human::HumanFormatter::new(opts.ansi)),
         OutputFormat::Json => Box::new(json::JsonFormatter::default()),

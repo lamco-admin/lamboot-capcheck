@@ -7,6 +7,14 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Changed
+- Documentation links point into this repository. Help text, quirk records
+  (`doc_url`), remediation actions (`open_url` actions in the report) and the
+  remediation text all linked to `lamboot.dev`, which doesn't resolve. They now
+  link to pages under `docs/` on GitHub (`commands.md`, `quirks.md` and
+  `remediation.md`, added here), with an anchor per command, domain, quirk id and
+  remediation topic. These output strings change in `--json`, SARIF and the other
+  formats; the schema and every field name are unchanged. A test fails if any
+  shipped text mentions `lamboot.dev` or a link has no matching heading.
 - The help text, manual page and README no longer describe behavior that doesn't
   exist. `--timeout` (and `CAPCHECK_TIMEOUT_SECS`), `--schema-version` and
   `--lamboot` are still accepted and are documented as having no effect yet.

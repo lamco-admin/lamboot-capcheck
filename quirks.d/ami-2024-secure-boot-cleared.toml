@@ -1,7 +1,7 @@
 id = "ami-2024-secure-boot-cleared"
 schema_version = 1
 severity = "major"
-doc_url = "https://lamboot.dev/quirks/ami-2024-secure-boot-cleared"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#ami-2024-secure-boot-cleared"
 
 [match]
 bios_vendor_pattern = "^American Megatrends"

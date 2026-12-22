@@ -1,7 +1,7 @@
 id = "shim-15-4-7-rsa4096-known-issue"
 schema_version = 1
 severity = "major"
-doc_url = "https://lamboot.dev/quirks/shim-15-4-7-rsa4096"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#shim-15-4-7-rsa4096-known-issue"
 
 [match]
 # Match only when shim 15.4, 15.5, 15.6, or 15.7 is actually installed.

@@ -153,12 +153,12 @@ impl CapabilityDomain for AcpiDomain {
                 if only_facs {
                     vec![RemediationAction::open_url(
                         "FACS checksum mismatch is benign on most kernels (sysfs exposes runtime copy)",
-                        "https://lamboot.dev/capcheck/acpi-checksums#facs",
+                        "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#acpi-checksums-facs",
                     )]
                 } else {
                     vec![RemediationAction::open_url(
                         "Investigate failing ACPI tables with acpidump + iasl",
-                        "https://lamboot.dev/capcheck/acpi-checksums",
+                        "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#acpi-checksums",
                     )]
                 }
             },

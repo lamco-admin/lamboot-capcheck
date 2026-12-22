@@ -78,3 +78,100 @@ fn the_unused_smbios_dependency_is_gone() {
     assert!(!MANIFEST.lines().any(|l| l.starts_with("smbios-lib")));
     assert!(!MANIFEST.contains("dep:smbios-lib"));
 }
+
+const BASE: &str = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/";
+
+/// Every file the shipped output strings, help and manual come from.
+fn shipped_text_files() -> Vec<std::path::PathBuf> {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+    let mut files = vec![root.join("README.md"), root.join("man/lamboot-capcheck.1")];
+    for dir in [
+        "src",
+        "src/bin",
+        "src/domains",
+        "src/verify",
+        "src/output",
+        "src/quirks",
+        "src/lamboot",
+        "quirks.d",
+        "docs",
+    ] {
+        if let Ok(entries) = std::fs::read_dir(root.join(dir)) {
+            files.extend(entries.flatten().map(|e| e.path()).filter(|p| p.is_file()));
+        }
+    }
+    files
+}
+
+#[test]
+fn nothing_shipped_points_at_lamboot_dev() {
+    for file in shipped_text_files() {
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            !text.contains("lamboot.dev"),
+            "{} still links to lamboot.dev",
+            file.display()
+        );
+    }
+}
+
+/// `https://github.com/.../blob/main/docs/x.md#anchor` must name a heading in
+/// the file the link points to.
+fn assert_link_resolves(link: &str) {
+    let rest = link
+        .strip_prefix(BASE)
+        .unwrap_or_else(|| panic!("{link} is not under {BASE}"));
+    let (path, anchor) = rest.split_once('#').unwrap_or((rest, ""));
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(path);
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|_| panic!("{link}: no file {path}"));
+    if anchor.is_empty() {
+        return;
+    }
+    let found = text
+        .lines()
+        .filter_map(|l| {
+            l.trim_start_matches('#')
+                .strip_prefix(' ')
+                .filter(|_| l.starts_with('#'))
+        })
+        .any(|h| {
+            let slug: String = h
+                .to_lowercase()
+                .chars()
+                .filter(|c| c.is_alphanumeric() || *c == '-' || *c == ' ')
+                .map(|c| if c == ' ' { '-' } else { c })
+                .collect();
+            slug == anchor
+        });
+    assert!(found, "{link}: no heading for #{anchor}");
+}
+
+#[test]
+fn every_documentation_link_names_a_page_and_heading_in_this_repository() {
+    let mut links = Vec::new();
+    for name in lamboot_capcheck::help::all_check_names() {
+        let help = lamboot_capcheck::help::detail_help(&name).unwrap();
+        links.extend(
+            help.lines()
+                .filter_map(|l| l.trim().strip_prefix("docs:").map(|u| u.trim().to_string())),
+        );
+    }
+    for q in lamboot_capcheck::quirks::quirks_db().all() {
+        // Some quirks cite an upstream bug report instead of a page of ours.
+        if q.doc_url.starts_with(BASE) {
+            links.push(q.doc_url.clone());
+        }
+    }
+    for file in shipped_text_files() {
+        let text = std::fs::read_to_string(&file).unwrap();
+        links.extend(
+            text.split(|c: char| c.is_whitespace() || matches!(c, '"' | ')' | '`'))
+                .filter(|w| w.starts_with(BASE))
+                .map(|w| w.trim_end_matches(['.', ',']).to_string()),
+        );
+    }
+    assert!(links.len() > 40, "found only {} links", links.len());
+    for link in links {
+        assert_link_resolves(&link);
+    }
+}

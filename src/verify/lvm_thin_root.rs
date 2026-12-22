@@ -65,7 +65,7 @@ pub fn run(ctx: &Context) -> CheckResult {
     }));
     if is_thin {
         res = res.with_remediation(
-            "Move /boot off the thin pool, or use a separate non-thin /boot LV. See https://lamboot.dev/docs/lvm-thin-migration.",
+            "Move /boot off the thin pool, or use a separate non-thin /boot LV. See https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#lvm-thin-migration.",
         );
     }
     res

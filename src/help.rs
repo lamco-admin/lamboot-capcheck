@@ -291,7 +291,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Default if no subcommand is given. Independent domains run in parallel up to --threads.",
         see_also: &["discover", "verify", "report"],
-        doc_url: "https://lamboot.dev/tools/capcheck/audit",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#audit",
     },
     CheckDoc {
         name: "discover",
@@ -311,7 +311,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Faster than `verify` and safer (no probe-time writes). Suitable for periodic fleet inventory.",
         see_also: &["verify", "audit"],
-        doc_url: "https://lamboot.dev/tools/capcheck/discover",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#discover",
     },
     CheckDoc {
         name: "verify",
@@ -334,7 +334,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Verification probes EXERCISE what discovery CLAIMS. The discovery-vs-reality mismatch reports as Status::Fail and exits with code 8 (EXIT_VERIFICATION_FAIL).",
         see_also: &["discover", "audit"],
-        doc_url: "https://lamboot.dev/tools/capcheck/verify",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#verify",
     },
     // ── Help ──────────────────────────────────────────────────────────
     CheckDoc {
@@ -359,7 +359,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Driven from the same static [CheckDoc] registry as clap's --help. No doc drift.",
         see_also: &[],
-        doc_url: "https://lamboot.dev/tools/capcheck/help",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#help",
     },
     // ── Baseline ──────────────────────────────────────────────────────
     CheckDoc {
@@ -393,7 +393,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Baseline files are schema-versioned. Diff distinguishes 'changes' (any difference) from 'regressions' (claim was previously verified, now isn't).",
         see_also: &["audit", "snapshot"],
-        doc_url: "https://lamboot.dev/tools/capcheck/baseline",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#baseline",
     },
     // ── Snapshot ──────────────────────────────────────────────────────
     CheckDoc {
@@ -411,7 +411,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Copies the inputs the checks read (DMI, the Secure Boot, Boot#### and shim EFI variables, the ACPI tables the checks parse, network, block and TPM entries, /proc and /etc/os-release) into a directory replayable via --offline-bundle. Nothing else is taken. The Windows product key table (MSDM) and vendor EFI variables stay out, and it does not run efibootmgr or mokutil. The bundle is mode 0700 and still holds this machine's serial number, UUID, host name, MAC addresses and kernel command line, so read it before you share it. `report` makes a redacted summary that is safe to attach.",
         see_also: &["--offline-bundle"],
-        doc_url: "https://lamboot.dev/tools/capcheck/snapshot",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#snapshot",
     },
     CheckDoc {
         name: "evidence-bundle",
@@ -428,7 +428,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "Produces a curated bundle aligned with the rhboot/shim-review documented input requirements: SB cert chain, db/dbx contents, SBAT entries and MOK list state, plus the TPM PCR values and the ACPI tables the checks read. It does not collect the kernel signing chain.",
         see_also: &["secure-boot", "shim-mok"],
-        doc_url: "https://lamboot.dev/tools/capcheck/evidence-bundle",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#evidence-bundle",
     },
     // ── Reporting ─────────────────────────────────────────────────────
     CheckDoc {
@@ -446,7 +446,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Output is paste-able Markdown by default with PII redacted. Use for bug-report attachments and support tickets.",
         see_also: &["audit"],
-        doc_url: "https://lamboot.dev/tools/capcheck/report",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#report",
     },
     // ── Firmware identity ─────────────────────────────────────────────
     CheckDoc {
@@ -467,7 +467,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Reads /sys/firmware/dmi/tables/DMI directly + /sys/class/dmi/id/* text mirrors. Cross-source consistency probe catches kernel-vs-firmware drift.",
         see_also: &["dmi-quirks", "hypervisor"],
-        doc_url: "https://lamboot.dev/tools/capcheck/firmware-id",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#firmware-id",
     },
     // ── Boot mode ─────────────────────────────────────────────────────
     CheckDoc {
@@ -488,7 +488,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Detects firmware mode via /sys/firmware/efi presence. Reads efivars to enumerate Boot#### entries; does NOT shell out to efibootmgr.",
         see_also: &["storage-boot"],
-        doc_url: "https://lamboot.dev/tools/capcheck/boot-mode",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#boot-mode",
     },
     // ── Secure Boot ───────────────────────────────────────────────────
     CheckDoc {
@@ -510,7 +510,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Reads efivars directly (SecureBoot, SetupMode, PK, KEK, db, dbx). Cert chain verification uses x509-parser to walk a sampled db cert to a known root.",
         see_also: &["shim-mok", "secure-boot.cert-chain"],
-        doc_url: "https://lamboot.dev/tools/capcheck/secure-boot",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#secure-boot",
     },
     // ── shim-mok ──────────────────────────────────────────────────────
     CheckDoc {
@@ -531,7 +531,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Reads MokListRT/MokListX/MokListTrustedRT from efivars. Cross-checks shim version against known-bug DB (e.g. Debian #1013320 RSA-4096 freeze).",
         see_also: &["secure-boot"],
-        doc_url: "https://lamboot.dev/tools/capcheck/shim-mok",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#shim-mok",
     },
     // ── TPM ───────────────────────────────────────────────────────────
     CheckDoc {
@@ -549,7 +549,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "v1.0 uses a narrow in-house TPM2 client over /dev/tpmrm0. Full ESAPI coverage (sessions, policy, NV index, TPM2_Quote) deferred to v1.1 behind the `tpm` feature flag (tss-esapi C dep).",
         see_also: &[],
-        doc_url: "https://lamboot.dev/tools/capcheck/tpm",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#tpm",
     },
     // ── Storage / boot ────────────────────────────────────────────────
     CheckDoc {
@@ -570,7 +570,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Verification: every *.efi on ESP is parsed as PE32+ and validated against the running CPU architecture. BLS entries parsed per BLS Type 1 spec.",
         see_also: &["boot-mode"],
-        doc_url: "https://lamboot.dev/tools/capcheck/storage-boot",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#storage-boot",
     },
     // ── ACPI ──────────────────────────────────────────────────────────
     CheckDoc {
@@ -588,7 +588,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "Verifies the 8-bit sum-to-zero checksum on every ACPI table. Reports unsigned tables. Parses FADT, MADT, MCFG, DMAR, IVRS where present.",
         see_also: &["cpu-platform"],
-        doc_url: "https://lamboot.dev/tools/capcheck/acpi",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#acpi",
     },
     // ── CPU / platform ────────────────────────────────────────────────
     CheckDoc {
@@ -606,7 +606,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Reads /proc/cpuinfo, /sys/devices/system/cpu/. Microcode age check is data-table driven (offline; no network).",
         see_also: &["hypervisor"],
-        doc_url: "https://lamboot.dev/tools/capcheck/cpu-platform",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#cpu-platform",
     },
     // ── Network boot ──────────────────────────────────────────────────
     CheckDoc {
@@ -624,7 +624,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "Detects PXEv4/PXEv6/HTTPv4/HTTPv6 boot capability from Boot#### entries (no actual network probe).",
         see_also: &["boot-mode"],
-        doc_url: "https://lamboot.dev/tools/capcheck/network-boot",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#network-boot",
     },
     // ── Hypervisor ────────────────────────────────────────────────────
     CheckDoc {
@@ -642,7 +642,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Reports inconsistencies (SMBIOS says QEMU but CPUID says VMware → suspicious).",
         see_also: &["firmware-id", "cpu-platform"],
-        doc_url: "https://lamboot.dev/tools/capcheck/hypervisor",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#hypervisor",
     },
     // ── UEFI runtime ──────────────────────────────────────────────────
     CheckDoc {
@@ -666,7 +666,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "NVRAM round-trip probe creates a variable in a Lamco-reserved GUID namespace, reads it back, and deletes it. Opt-in via --invasive due to writes.",
         see_also: &["secure-boot"],
-        doc_url: "https://lamboot.dev/tools/capcheck/uefi-runtime",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#uefi-runtime",
     },
     // ── DMI quirks ────────────────────────────────────────────────────
     CheckDoc {
@@ -700,7 +700,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Quirks DB is compiled into the binary at build time from quirks.d/*.toml. Plugin-supplied quirks merge into the in-binary list.",
         see_also: &["firmware-id"],
-        doc_url: "https://lamboot.dev/tools/capcheck/dmi-quirks",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#dmi-quirks",
     },
     // ── Plugins ───────────────────────────────────────────────────────
     CheckDoc {
@@ -725,7 +725,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Experimental,
         notes: "Subprocess plugin protocol: any binary on $PATH or in --plugin-dir named `lamboot-capcheck-plugin-*` is discovered + invoked via JSON in/out.",
         see_also: &[],
-        doc_url: "https://lamboot.dev/tools/capcheck/plugins",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#plugins",
     },
     // ── LamBoot Layer 2 ───────────────────────────────────────────────
     CheckDoc {
@@ -746,6 +746,6 @@ const ALL_CHECKS: &[CheckDoc] = &[
         maturity: Maturity::Stable,
         notes: "Accepted for compatibility. It has no effect on the output in this version: the LamBoot add-ons exist only in builds with the opt-in `lamboot-integration` feature, and even there --lamboot only prints a notice.",
         see_also: &["dmi-quirks"],
-        doc_url: "https://lamboot.dev/tools/capcheck/lamboot",
+        doc_url: "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/commands.md#--lamboot",
     },
 ];

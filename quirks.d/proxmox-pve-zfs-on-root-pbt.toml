@@ -1,7 +1,7 @@
 id = "proxmox-pve-zfs-on-root-pbt"
 schema_version = 1
 severity = "minor"
-doc_url = "https://lamboot.dev/quirks/proxmox-pve-zfs-on-root-pbt"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#proxmox-pve-zfs-on-root-pbt"
 
 [match]
 # Detected by /proc/cmdline containing root=ZFS=rpool/...

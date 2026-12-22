@@ -1,7 +1,7 @@
 id = "lvm-thin-pool-not-supported-v1"
 schema_version = 1
 severity = "major"
-doc_url = "https://lamboot.dev/quirks/lvm-thin-pool-not-supported-v1"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#lvm-thin-pool-not-supported-v1"
 
 [match]
 # Match only when the storage-boot.lvm-thin-root probe has actually
@@ -38,7 +38,7 @@ user_visible_symptom = "LamBoot reports `fs_backend_lvm: thin pool not supported
 
 [remediation]
 workaround = "Use a separate non-thin /boot LV (the default on most modern installers)."
-manual_mitigation = "Move /boot off the thin pool: pvmove + lvchange + grub-install. See https://lamboot.dev/docs/lvm-thin-migration."
+manual_mitigation = "Move /boot off the thin pool: pvmove + lvchange + grub-install. See https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#lvm-thin-migration."
 permanent_fix = "LamBoot v2 thin-pool support (no timeline)."
 
 [sources]

@@ -1,7 +1,7 @@
 id = "lenovo-ideapad-300-emergency-shutdown"
 schema_version = 1
 severity = "critical"
-doc_url = "https://lamboot.dev/quirks/lenovo-ideapad-300-emergency-shutdown"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#lenovo-ideapad-300-emergency-shutdown"
 
 [match]
 dmi_sys_vendor = "LENOVO"

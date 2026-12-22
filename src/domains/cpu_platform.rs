@@ -353,7 +353,7 @@ fn microcode_actions(ctx: &Context, vendor: &str, status: Status) -> Vec<Remedia
     } else {
         actions.push(RemediationAction::open_url(
             "Update CPU microcode via your distro's package manager",
-            "https://lamboot.dev/capcheck/microcode-age",
+            "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#microcode-age",
         ));
     }
     actions

@@ -1,7 +1,7 @@
 id = "efidisk0-zfs-1m-size"
 schema_version = 1
 severity = "minor"
-doc_url = "https://lamboot.dev/quirks/efidisk0-zfs-1m-size"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#efidisk0-zfs-1m-size"
 
 [match]
 # Detected via DMI: Proxmox VMs report `dmi_sys_vendor = QEMU` and

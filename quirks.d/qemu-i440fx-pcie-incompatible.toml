@@ -1,7 +1,7 @@
 id = "qemu-i440fx-pcie-incompatible"
 schema_version = 1
 severity = "low"
-doc_url = "https://lamboot.dev/quirks/qemu-i440fx-pcie-incompatible"
+doc_url = "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/quirks.md#qemu-i440fx-pcie-incompatible"
 
 [match]
 dmi_sys_vendor = "QEMU"

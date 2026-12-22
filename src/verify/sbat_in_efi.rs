@@ -122,7 +122,7 @@ pub fn run(ctx: &Context) -> CheckResult {
         } else {
             res = res.with_action(RemediationAction::open_url(
                 "Update shim from your distro's signed package to refresh SBAT",
-                "https://lamboot.dev/capcheck/sbat-in-efi-binaries",
+                "https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/remediation.md#sbat-in-efi-binaries",
             ));
         }
     }

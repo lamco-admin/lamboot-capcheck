@@ -150,7 +150,7 @@ fn assert_link_resolves(link: &str) {
 fn every_documentation_link_names_a_page_and_heading_in_this_repository() {
     let mut links = Vec::new();
     for name in lamboot_capcheck::help::all_check_names() {
-        let help = lamboot_capcheck::help::detail_help(&name).unwrap();
+        let help = lamboot_capcheck::help::detail_help(name).unwrap();
         links.extend(
             help.lines()
                 .filter_map(|l| l.trim().strip_prefix("docs:").map(|u| u.trim().to_string())),

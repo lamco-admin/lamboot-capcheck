@@ -9,6 +9,10 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Weekly, so toolchain lint changes and new advisories surface on their own.
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
 
 env:
   CARGO_TERM_COLOR: always

@@ -126,8 +126,10 @@ fn read_boot_numbers(ctx: &Context, name: &str) -> Option<String> {
         return Some("<empty>".to_string());
     }
     let numbers: Vec<String> = value
-        .chunks_exact(2)
-        .map(|pair| format!("{:04X}", u16::from_le_bytes([pair[0], pair[1]])))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|pair| format!("{:04X}", u16::from_le_bytes(*pair)))
         .collect();
     Some(numbers.join(","))
 }

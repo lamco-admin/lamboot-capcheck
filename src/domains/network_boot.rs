@@ -43,54 +43,62 @@ impl CapabilityDomain for NetworkBootDomain {
             };
         }
 
-        // Scan Boot#### entries for IPv4/IPv6/HTTP signatures and correlate to MACs
+        // Boot#### variables are EFI_LOAD_OPTION records, so the text to match
+        // is the UTF-16LE description and the device path nodes, not the bytes.
         let mut pxev4 = 0usize;
         let mut pxev6 = 0usize;
         let mut httpv4 = 0usize;
         let mut httpv6 = 0usize;
         let mut mac_matched = Vec::new();
 
-        if let Ok(rd) = std::fs::read_dir(ctx.path("/sys/firmware/efi/efivars")) {
-            for e in rd.flatten() {
-                let name = e.file_name().to_string_lossy().to_string();
-                if !(name.starts_with("Boot") && name.len() > 8) {
+        let mut variables: Vec<_> = std::fs::read_dir(ctx.path("/sys/firmware/efi/efivars"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| boot_entry_name(&e.file_name().to_string_lossy()).is_some())
+            .collect();
+        variables.sort_by_key(std::fs::DirEntry::file_name);
+        for e in variables {
+            let file_name = e.file_name().to_string_lossy().to_string();
+            let Some(name) = boot_entry_name(&file_name) else {
+                continue;
+            };
+            let Ok(bytes) = std::fs::read(e.path()) else {
+                continue;
+            };
+            let Some(option) = parse_load_option(&bytes) else {
+                continue;
+            };
+            let words = option.description.to_ascii_lowercase();
+            let has_v4 = words.contains("ipv4")
+                || words.contains("pxev4")
+                || words.contains("httpv4")
+                || option.has_node(NODE_IPV4);
+            let has_v6 = words.contains("ipv6")
+                || words.contains("pxev6")
+                || words.contains("httpv6")
+                || option.has_node(NODE_IPV6);
+            let has_pxe = words.contains("pxe");
+            let has_http = words.contains("http") || option.has_node(NODE_URI);
+            if has_pxe && has_v4 {
+                pxev4 += 1;
+            }
+            if has_pxe && has_v6 {
+                pxev6 += 1;
+            }
+            if has_http && has_v4 {
+                httpv4 += 1;
+            }
+            if has_http && has_v6 {
+                httpv6 += 1;
+            }
+            for dev in &net_devs {
+                let mac_compact: String = dev.mac.replace([':', '-'], "").to_ascii_lowercase();
+                if mac_compact.is_empty() {
                     continue;
                 }
-                if !name.as_bytes()[4..8].iter().all(u8::is_ascii_hexdigit) {
-                    continue;
-                }
-                if let Ok(bytes) = std::fs::read(e.path()) {
-                    let lower = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
-                    let has_v4 = lower.contains("ipv4")
-                        || lower.contains("pxev4")
-                        || lower.contains("httpv4");
-                    let has_v6 = lower.contains("ipv6")
-                        || lower.contains("pxev6")
-                        || lower.contains("httpv6");
-                    let has_pxe = lower.contains("pxev4") || lower.contains("pxev6");
-                    let has_http = lower.contains("httpv4")
-                        || lower.contains("httpv6")
-                        || lower.contains("uri");
-                    if has_pxe && has_v4 {
-                        pxev4 += 1;
-                    }
-                    if has_pxe && has_v6 {
-                        pxev6 += 1;
-                    }
-                    if has_http && has_v4 {
-                        httpv4 += 1;
-                    }
-                    if has_http && has_v6 {
-                        httpv6 += 1;
-                    }
-                    // Look for MAC signature (UTF-16-ish in efibootmgr DevicePath text)
-                    for dev in &net_devs {
-                        let mac_compact: String =
-                            dev.mac.replace([':', '-'], "").to_ascii_lowercase();
-                        if !mac_compact.is_empty() && lower.contains(&mac_compact) {
-                            mac_matched.push(format!("{} ↔ {}", name, dev.name));
-                        }
-                    }
+                if option.mentions_mac(&mac_compact, &words) {
+                    mac_matched.push(format!("{} \u{2194} {}", name, dev.name));
                 }
             }
         }
@@ -124,6 +132,84 @@ impl CapabilityDomain for NetworkBootDomain {
         // No active probe (would require actual DHCP/HTTP request which we don't
         // want to do as a side effect of `audit`).
     }
+}
+
+/// Device path node types and subtypes (UEFI spec 10.3): messaging nodes for
+/// MAC, IPv4, IPv6 and URI addresses.
+const NODE_MAC: (u8, u8) = (3, 0x0b);
+const NODE_IPV4: (u8, u8) = (3, 0x0c);
+const NODE_IPV6: (u8, u8) = (3, 0x0d);
+const NODE_URI: (u8, u8) = (3, 0x18);
+
+/// "Boot0004" from "Boot0004-8be4df61-...", or None for any other variable
+/// (BootOrder, BootCurrent, BootOptionSupport).
+fn boot_entry_name(file_name: &str) -> Option<&str> {
+    let head = file_name.get(..8)?;
+    let digits = head.strip_prefix("Boot")?;
+    (digits.bytes().all(|b| b.is_ascii_hexdigit()) && file_name.as_bytes().get(8) == Some(&b'-'))
+        .then_some(head)
+}
+
+struct LoadOption<'a> {
+    description: String,
+    nodes: Vec<(u8, u8, &'a [u8])>,
+}
+
+impl LoadOption<'_> {
+    fn has_node(&self, kind: (u8, u8)) -> bool {
+        self.nodes.iter().any(|n| (n.0, n.1) == kind)
+    }
+
+    /// Whether this entry names the interface: a MAC device path node holding
+    /// its address, or the address written in the description ("MAC:BC24...").
+    fn mentions_mac(&self, mac_compact: &str, lower_description: &str) -> bool {
+        let wanted = hex::decode(mac_compact).unwrap_or_default();
+        let in_node = !wanted.is_empty()
+            && self
+                .nodes
+                .iter()
+                .any(|n| (n.0, n.1) == NODE_MAC && n.2.starts_with(&wanted));
+        in_node || lower_description.contains(mac_compact)
+    }
+}
+
+/// Parse an efivarfs Boot#### file: 4 attribute bytes, then an EFI_LOAD_OPTION
+/// (attributes u32, file path list length u16, NUL-terminated UTF-16LE
+/// description, the device path list). Returns None when a length doesn't fit
+/// the data; a device path list that goes bad part-way keeps the nodes before it.
+fn parse_load_option(bytes: &[u8]) -> Option<LoadOption<'_>> {
+    let option = bytes.get(4..)?;
+    let path_len = usize::from(u16::from_le_bytes([*option.get(4)?, *option.get(5)?]));
+    let after_header = option.get(6..)?;
+    let mut units = Vec::new();
+    let mut description_bytes = 0;
+    for pair in after_header.as_chunks::<2>().0 {
+        description_bytes += 2;
+        let unit = u16::from_le_bytes(*pair);
+        if unit == 0 {
+            let path = after_header.get(description_bytes..)?.get(..path_len)?;
+            return Some(LoadOption {
+                description: String::from_utf16_lossy(&units),
+                nodes: device_path_nodes(path),
+            });
+        }
+        units.push(unit);
+    }
+    None
+}
+
+fn device_path_nodes(path: &[u8]) -> Vec<(u8, u8, &[u8])> {
+    let mut nodes = Vec::new();
+    let mut rest = path;
+    while let [kind, sub, len_lo, len_hi, ..] = *rest {
+        let len = usize::from(u16::from_le_bytes([len_lo, len_hi]));
+        if len < 4 || len > rest.len() || (kind, sub) == (0x7f, 0xff) {
+            break;
+        }
+        nodes.push((kind, sub, &rest[4..len]));
+        rest = &rest[len..];
+    }
+    nodes
 }
 
 #[derive(Debug, serde::Serialize)]

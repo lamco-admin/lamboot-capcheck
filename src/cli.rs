@@ -83,7 +83,7 @@ pub struct Cli {
     #[arg(long)]
     pub exit_on_fail: bool,
 
-    /// Treat WARN as FAIL
+    /// Treat WARN as FAIL (the audit command only)
     #[arg(long)]
     pub strict: bool,
 

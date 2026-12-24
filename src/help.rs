@@ -276,7 +276,10 @@ const ALL_CHECKS: &[CheckDoc] = &[
         summary: "Run all 12 domains in discover + verify mode",
         syntax: "audit [--strict] [--exit-on-fail]",
         args: &[
-            ("--strict", "Treat WARN as FAIL (affects exit code)"),
+            (
+                "--strict",
+                "Treat WARN as FAIL (affects exit code; only audit applies it)",
+            ),
             ("--exit-on-fail", "Exit nonzero if any check reports FAIL"),
         ],
         examples: &[
@@ -318,11 +321,8 @@ const ALL_CHECKS: &[CheckDoc] = &[
         aliases: &[],
         category: Category::Verification,
         summary: "Discovery + verification probes for the listed domains",
-        syntax: "verify <DOMAIN>... [--strict]",
-        args: &[
-            ("<DOMAIN>", "One or more domain names"),
-            ("--strict", "Treat WARN as FAIL"),
-        ],
+        syntax: "verify <DOMAIN>...",
+        args: &[("<DOMAIN>", "One or more domain names")],
         examples: &[
             "lamboot-capcheck verify secure-boot",
             "lamboot-capcheck --json verify firmware-id boot-mode storage-boot",

@@ -60,7 +60,7 @@ audit
   syntax:   audit [--strict] [--exit-on-fail]
 
   arguments:
-    --strict                     Treat WARN as FAIL (affects exit code)
+    --strict                     Treat WARN as FAIL (affects exit code; only audit applies it)
     --exit-on-fail               Exit nonzero if any check reports FAIL
 
   examples:
@@ -557,11 +557,10 @@ uefi-runtime
 verify
   category: Verification
   summary:  Discovery + verification probes for the listed domains
-  syntax:   verify <DOMAIN>... [--strict]
+  syntax:   verify <DOMAIN>...
 
   arguments:
     <DOMAIN>                     One or more domain names
-    --strict                     Treat WARN as FAIL
 
   examples:
     lamboot-capcheck verify secure-boot

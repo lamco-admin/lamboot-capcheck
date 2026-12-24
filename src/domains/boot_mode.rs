@@ -46,8 +46,9 @@ impl CapabilityDomain for BootModeDomain {
         // Boot#### enumeration (only meaningful in UEFI mode)
         if mode == BootMode::Uefi {
             let boot_current =
-                read_efivar_str(ctx, "BootCurrent-8be4df61-93ca-11d2-aa0d-00e098032b8c");
-            let boot_order = read_efivar_str(ctx, "BootOrder-8be4df61-93ca-11d2-aa0d-00e098032b8c");
+                read_boot_numbers(ctx, "BootCurrent-8be4df61-93ca-11d2-aa0d-00e098032b8c");
+            let boot_order =
+                read_boot_numbers(ctx, "BootOrder-8be4df61-93ca-11d2-aa0d-00e098032b8c");
             checks.push(
                 CheckResult::pass(
                     "boot-mode.boot-current",
@@ -112,14 +113,21 @@ impl CapabilityDomain for BootModeDomain {
     }
 }
 
-/// Read the value (skipping the 4-byte attribute prefix) of a UEFI variable
-/// as a hex string suitable for display.
-fn read_efivar_str(ctx: &Context, name: &str) -> Option<String> {
+/// Read a variable holding little-endian u16 entry numbers (BootCurrent,
+/// BootOrder) and print them as efibootmgr does: four upper-case hex digits
+/// per entry, comma separated. The value follows the 4-byte attribute prefix;
+/// a trailing odd byte is dropped, since it can't be an entry number.
+fn read_boot_numbers(ctx: &Context, name: &str) -> Option<String> {
     let bytes = ctx
         .read_bytes(format!("/sys/firmware/efi/efivars/{}", name))
         .ok()?;
-    if bytes.len() < 4 {
+    let value = bytes.get(4..).unwrap_or_default();
+    if value.len() < 2 {
         return Some("<empty>".to_string());
     }
-    Some(hex::encode(&bytes[4..]))
+    let numbers: Vec<String> = value
+        .chunks_exact(2)
+        .map(|pair| format!("{:04X}", u16::from_le_bytes([pair[0], pair[1]])))
+        .collect();
+    Some(numbers.join(","))
 }

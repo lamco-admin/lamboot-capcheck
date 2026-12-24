@@ -76,7 +76,11 @@ or attach the output of
 instead, which is redacted.
 .TP
 .B evidence\-bundle \-\-output \fIDIR\fR
-Collect the evidence a shim review asks for.
+Collect the evidence a shim review asks for. The bundle isn't redacted and
+.B \-\-redact
+has no effect on it, because the evidence is meant to be sent to the reviewer
+as it is. Its report.json holds the host name, so read the bundle before
+sending it.
 .TP
 .B output \fR[\fB\-\-format \fIFORMAT\fR] [\fB\-\-output \fIPATH\fR]
 Write the latest results again in another format.
@@ -154,7 +158,9 @@ Accepted for compatibility. It has no effect on the output in this version.
 .B \-\-redact
 Redact personal data in every output format: serial numbers, the host name,
 MAC and IP addresses, UUIDs, email addresses and secrets on the kernel command
-line. The default for Markdown.
+line. The default for Markdown. It doesn't apply to
+.BR evidence\-bundle ,
+which isn't redacted.
 .TP
 .B \-\-no\-redact
 Keep personal data. The default for JSON.

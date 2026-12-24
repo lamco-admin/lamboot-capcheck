@@ -242,7 +242,7 @@ evidence-bundle
     maturity:         experimental
 
   notes:
-    Produces a curated bundle aligned with the rhboot/shim-review documented input requirements: SB cert chain, db/dbx contents, SBAT entries and MOK list state, plus the TPM PCR values and the ACPI tables the checks read. It does not collect the kernel signing chain.
+    Produces a curated bundle aligned with the rhboot/shim-review documented input requirements: SB cert chain, db/dbx contents, SBAT entries and MOK list state, plus the TPM PCR values and the ACPI tables the checks read. It does not collect the kernel signing chain. The bundle isn't redacted and --redact has no effect on it, because the evidence is meant to be sent to the reviewer as it is; report.json inside holds the host name, so read the bundle before sending it.
 
   see also: secure-boot, shim-mok
 ```

@@ -59,9 +59,11 @@ gotchas with severity, impact, and remediation.
 
 ## Output
 
-Human, JSON, markdown, and **JUnit XML** (for wiring boot-readiness into CI).
+Human, JSON, markdown, CSV, SARIF, and **JUnit XML** (for wiring boot-readiness into CI).
 Reports support output **redaction** in every format, portable **evidence bundles**, and
-**baseline** snapshot/diff for drift detection.
+**baseline** snapshot/diff for drift detection. `--redact` doesn't apply to
+`evidence-bundle`: The bundle isn't redacted, because the evidence is meant to be
+sent to a shim reviewer as it is, and its `report.json` holds the host name.
 
 ## Cargo features
 

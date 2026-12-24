@@ -273,3 +273,59 @@ fn help_offers_only_the_names_it_answers() {
         }
     }
 }
+
+#[test]
+fn every_document_says_evidence_bundle_is_not_redacted() {
+    // The evidence goes to a shim reviewer as it is, so --redact doesn't touch
+    // it, and report.json inside holds the host name.
+    let help = Command::new(env!("CARGO_BIN_EXE_lamboot-capcheck"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    let help = String::from_utf8_lossy(&help.stdout).to_string();
+    let redact_entry = help
+        .split("--redact")
+        .nth(1)
+        .unwrap()
+        .split("\n  -")
+        .next()
+        .unwrap();
+    assert!(
+        redact_entry.contains("evidence-bundle"),
+        "--redact in --help: {redact_entry}"
+    );
+    let manual_entry = MANUAL
+        .split(".B \\-\\-redact\nRedact")
+        .nth(1)
+        .unwrap()
+        .split(".TP")
+        .next()
+        .unwrap();
+    assert!(
+        manual_entry.contains("evidence\\-bundle"),
+        "--redact in the man page: {manual_entry}"
+    );
+    for (source, text) in [
+        ("README", README.to_string()),
+        (
+            "man page",
+            MANUAL
+                .split(".B evidence\\-bundle")
+                .nth(1)
+                .unwrap()
+                .split(".TP")
+                .next()
+                .unwrap()
+                .replace('\n', " "),
+        ),
+        (
+            "help evidence-bundle",
+            lamboot_capcheck::help::detail_help("evidence-bundle").unwrap(),
+        ),
+    ] {
+        assert!(
+            text.contains("isn't redacted"),
+            "{source} doesn't say the evidence bundle isn't redacted"
+        );
+    }
+}

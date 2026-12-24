@@ -57,7 +57,8 @@ pub struct Cli {
     pub lamboot: bool,
 
     /// Redact identifiers in every output format (serial numbers, host name, MAC and IP
-    /// addresses, UUIDs, command line secrets); the default for markdown
+    /// addresses, UUIDs, command line secrets); the default for markdown. It doesn't apply
+    /// to evidence-bundle, which isn't redacted
     #[arg(long)]
     pub redact: bool,
 

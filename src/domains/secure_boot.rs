@@ -61,7 +61,11 @@ impl CapabilityDomain for SecureBootDomain {
         } else if sb_enabled && !in_setup {
             "Secure Boot is ENABLED, system is in deployed mode (not setup mode).".to_string()
         } else if sb_enabled && in_setup {
-            "Secure Boot is enabled but system is in setup mode (transitional state).".to_string()
+            "Secure Boot is ENABLED but the platform is in setup mode (no Platform Key is enrolled)."
+                .to_string()
+        } else if setup_mode == Some(1) {
+            "Secure Boot is DISABLED and the platform is in setup mode (no Platform Key is enrolled)."
+                .to_string()
         } else {
             "Secure Boot is DISABLED.".to_string()
         };

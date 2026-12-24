@@ -285,3 +285,39 @@ fn the_shim_quirk_matches_the_version_actually_found() {
     assert!(!ctx("15.8"));
     assert!(!ctx("16.0"));
 }
+
+fn secure_boot_state(secure_boot: u8, setup_mode: u8) -> CheckResult {
+    let dir = tempfile::tempdir().unwrap();
+    write_efivar(dir.path(), "SecureBoot", EFI_GLOBAL_GUID, &[secure_boot]);
+    write_efivar(dir.path(), "SetupMode", EFI_GLOBAL_GUID, &[setup_mode]);
+    check(dir.path(), "secure-boot.state")
+}
+
+#[test]
+fn disabled_secure_boot_in_setup_mode_says_so() {
+    let c = secure_boot_state(0, 1);
+    assert_eq!(
+        c.human,
+        "Secure Boot is DISABLED and the platform is in setup mode (no Platform Key is enrolled)."
+    );
+    assert_eq!(c.claim["secure_boot"], false);
+    assert_eq!(c.claim["setup_mode"], true);
+}
+
+#[test]
+fn enabled_secure_boot_in_setup_mode_uses_the_same_wording() {
+    let c = secure_boot_state(1, 1);
+    assert_eq!(
+        c.human,
+        "Secure Boot is ENABLED but the platform is in setup mode (no Platform Key is enrolled)."
+    );
+}
+
+#[test]
+fn the_other_two_secure_boot_states_keep_their_text() {
+    assert_eq!(
+        secure_boot_state(1, 0).human,
+        "Secure Boot is ENABLED, system is in deployed mode (not setup mode)."
+    );
+    assert_eq!(secure_boot_state(0, 0).human, "Secure Boot is DISABLED.");
+}

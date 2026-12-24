@@ -165,3 +165,123 @@ fn network_boot_survives_load_options_that_lie_about_their_lengths() {
     let c = check(r, "network-boot.capability");
     assert_eq!(c.human, "PXEv4=1 PXEv6=1 HTTPv4=0 HTTPv6=0");
 }
+
+fn shim_root(files: &[(&str, Vec<u8>)]) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    write_efivar(dir.path(), "SecureBoot", EFI_GLOBAL_GUID, &[1]);
+    for (rel, bytes) in files {
+        efi_fixture::write_file(dir.path(), rel, bytes);
+    }
+    dir
+}
+
+/// LamBoot's own loader in the removable-media path: SBAT, but not a shim.
+fn lamboot_loader() -> Vec<u8> {
+    let mut bytes = b"MZ\0\0".to_vec();
+    bytes.extend_from_slice(b"\0lamboot,1,Lamco Development,lamboot,0.11.14,https://example.org\n");
+    bytes
+}
+
+#[test]
+fn the_shim_version_is_the_version_marker_not_the_sbat_generation() {
+    let shim = efi_fixture::fake_shim("15.8", "");
+    let root = shim_root(&[("boot/efi/EFI/debian/shimx64.efi", shim)]);
+    let c = check(root.path(), "shim-mok.shim-version");
+    assert_eq!(
+        c.claim["shims"],
+        serde_json::json!([["/boot/efi/EFI/debian/shimx64.efi", "15.8"]])
+    );
+    assert_eq!(c.status, lamboot_capcheck::Status::Pass);
+}
+
+#[test]
+fn identical_copies_in_two_vendor_directories_are_listed_once_with_both_paths() {
+    let shim = efi_fixture::fake_shim("15.8", "");
+    let root = shim_root(&[
+        ("boot/efi/EFI/debian/shimx64.efi", shim.clone()),
+        ("boot/efi/EFI/LamBoot/shimx64.efi", shim),
+        ("boot/efi/EFI/BOOT/BOOTX64.EFI", lamboot_loader()),
+    ]);
+    let c = check(root.path(), "shim-mok.shim-version");
+    assert_eq!(
+        c.claim["shims"],
+        serde_json::json!([[
+            "/boot/efi/EFI/LamBoot/shimx64.efi, /boot/efi/EFI/debian/shimx64.efi",
+            "15.8"
+        ]])
+    );
+    assert!(
+        c.human.starts_with("1 distinct shim binary (2 files)"),
+        "{}",
+        c.human
+    );
+}
+
+#[test]
+fn copies_that_differ_are_each_reported_with_their_own_version() {
+    let root = shim_root(&[
+        (
+            "boot/efi/EFI/debian/shimx64.efi",
+            efi_fixture::fake_shim("15.8", ""),
+        ),
+        (
+            "boot/efi/EFI/opensuse-leap/shim.efi",
+            efi_fixture::fake_shim("16.0", ""),
+        ),
+        // The removable-media fallback is often a shim under another name.
+        (
+            "boot/efi/EFI/BOOT/BOOTX64.EFI",
+            efi_fixture::fake_shim("15.8", "fallback"),
+        ),
+    ]);
+    let c = check(root.path(), "shim-mok.shim-version");
+    let shims = c.claim["shims"].as_array().unwrap();
+    assert_eq!(shims.len(), 3, "{shims:?}");
+    let versions: Vec<&str> = shims.iter().map(|s| s[1].as_str().unwrap()).collect();
+    assert_eq!(versions.iter().filter(|v| **v == "15.8").count(), 2);
+    assert!(versions.contains(&"16.0"));
+}
+
+#[test]
+fn a_shim_in_the_affected_range_is_info_and_says_what_the_binary_cannot_tell() {
+    let root = shim_root(&[(
+        "boot/efi/EFI/debian/shimx64.efi",
+        efi_fixture::fake_shim("15.4", ""),
+    )]);
+    let c = check(root.path(), "shim-mok.shim-version");
+    assert_eq!(c.status, lamboot_capcheck::Status::Info);
+    let text = format!("{} {}", c.human, c.remediation.unwrap_or_default());
+    assert!(text.contains("shim-15-4-7-rsa4096-known-issue"), "{text}");
+    assert!(text.contains("package revision"), "{text}");
+    assert!(!text.contains("has Debian Bug"), "{text}");
+}
+
+#[test]
+fn a_shim_without_a_version_marker_is_info_not_pass() {
+    let mut bytes = b"MZ\0\0".to_vec();
+    bytes.extend_from_slice(b"\0shim,4,UEFI shim,shim,1,https://github.com/rhboot/shim\n");
+    let root = shim_root(&[("boot/efi/EFI/debian/shimx64.efi", bytes)]);
+    let c = check(root.path(), "shim-mok.shim-version");
+    assert_eq!(c.status, lamboot_capcheck::Status::Info);
+    assert_eq!(c.claim["shims"][0][1], "unknown");
+}
+
+#[test]
+fn the_shim_quirk_matches_the_version_actually_found() {
+    let ctx = |version| {
+        let root = shim_root(&[(
+            "boot/efi/EFI/ubuntu/shimx64.efi",
+            efi_fixture::fake_shim(version, ""),
+        )]);
+        let ctx = Context::from_target_root(root.path()).unwrap();
+        let report = audit(&ctx).unwrap();
+        report
+            .quirks_matched
+            .iter()
+            .any(|q| q.id == "shim-15-4-7-rsa4096-known-issue")
+    };
+    assert!(ctx("15.4"));
+    assert!(ctx("15.7"));
+    assert!(!ctx("15.8"));
+    assert!(!ctx("16.0"));
+}

@@ -121,68 +121,14 @@ impl CapabilityDomain for ShimMokDomain {
             ));
         }
 
-        // shim binary version detection - look for shim*.efi on ESP
-        let mut shim_versions: Vec<(String, String)> = Vec::new();
-        for esp_root in &["/boot/efi", "/efi"] {
-            for distro_dir in [
-                "EFI/ubuntu",
-                "EFI/debian",
-                "EFI/fedora",
-                "EFI/redhat",
-                "EFI/centos",
-                "EFI/rhel",
-                "EFI/opensuse",
-                "EFI/sles",
-                "EFI/arch",
-                "EFI/endeavouros",
-                "EFI/proxmox",
-            ] {
-                let path = format!("{}/{}/shimx64.efi", esp_root, distro_dir);
-                if let Ok(bytes) = ctx.read_bytes(&path) {
-                    let version = scrape_shim_version(&bytes).unwrap_or_else(|| "unknown".into());
-                    shim_versions.push((path, version));
-                }
-            }
-        }
-        if shim_versions.is_empty() {
+        let copies = find_shim_copies(ctx);
+        if copies.is_empty() {
             checks.push(CheckResult::skip(
                 "shim-mok.shim-version",
-                "No shimx64.efi found on common ESP distro paths",
+                "No shim binary found under EFI/ on the ESP",
             ));
         } else {
-            let bug_matches = check_shim_against_known_bugs(&shim_versions);
-            checks.push(CheckResult {
-                name: "shim-mok.shim-version".to_string(),
-                status: if bug_matches.is_empty() {
-                    Status::Pass
-                } else {
-                    Status::Warn
-                },
-                severity: if bug_matches.is_empty() {
-                    Severity::Info
-                } else {
-                    Severity::Warning
-                },
-                claim: json!({ "shims": shim_versions }),
-                verification: None,
-                evidence: serde_json::Value::Null,
-                remediation: if bug_matches.is_empty() {
-                    None
-                } else {
-                    Some(bug_matches.join("; "))
-                },
-                quirk_refs: Vec::new(),
-                actions: Vec::new(),
-                human: format!(
-                    "{} shim binary/binaries found{}",
-                    shim_versions.len(),
-                    if bug_matches.is_empty() {
-                        ".".to_string()
-                    } else {
-                        format!(" - {} known issue(s)", bug_matches.len())
-                    }
-                ),
-            });
+            checks.push(shim_version_check(&copies));
         }
 
         let status = Status::worst_of(checks.iter().map(|c| c.status));
@@ -403,41 +349,170 @@ fn parse_x509_summary(_der: &[u8]) -> Option<X509Summary> {
     None
 }
 
-/// Scrape shim's embedded version string. shim 15.x+ embeds a CSV-like
-/// `.vendor_dbx` or `.sbat` section identifying itself. Simple heuristic:
-/// scan binary for "shim,<digit>" patterns.
-fn scrape_shim_version(bytes: &[u8]) -> Option<String> {
-    let text = String::from_utf8_lossy(bytes);
-    for line in text.split('\n') {
-        if line.starts_with("shim,") {
-            // shim,<gen>,<vendor>,<short>,<version>,<url>
-            let parts: Vec<&str> = line.split(',').collect();
-            if parts.len() >= 5 {
-                return Some(parts[4].to_string());
+/// One distinct shim binary and every ESP path that holds it.
+pub(crate) struct ShimCopy {
+    pub(crate) paths: Vec<String>,
+    /// From the `$Version: x $` marker the shim build embeds; `None` when the
+    /// binary has no marker.
+    pub(crate) version: Option<String>,
+}
+
+/// Binaries larger than this aren't shims, and reading them whole costs memory.
+const MAX_SHIM_BYTES: u64 = 16 * 1024 * 1024;
+
+/// Find shim binaries in every vendor directory under `EFI/` of each ESP
+/// mount point, whatever the directory is called. A file named `shim*.efi`
+/// counts; so does a removable-media loader in `EFI/BOOT` whose content is a
+/// shim, since distributions often install shim there under the fallback name.
+/// Byte-identical files are one copy with several paths.
+pub(crate) fn find_shim_copies(ctx: &Context) -> Vec<ShimCopy> {
+    use sha2::{Digest, Sha256};
+
+    let mut found: Vec<(String, String, Option<String>)> = Vec::new();
+    for root in ["/boot/efi/EFI", "/efi/EFI", "/boot/EFI"] {
+        let Ok(vendors) = std::fs::read_dir(ctx.path(root)) else {
+            continue;
+        };
+        for vendor in vendors.flatten() {
+            if !vendor.path().is_dir() {
+                continue;
+            }
+            let vendor_name = vendor.file_name().to_string_lossy().to_string();
+            let is_fallback_dir = vendor_name.eq_ignore_ascii_case("BOOT");
+            let Ok(files) = std::fs::read_dir(vendor.path()) else {
+                continue;
+            };
+            for file in files.flatten() {
+                let name = file.file_name().to_string_lossy().to_string();
+                let lower = name.to_ascii_lowercase();
+                if !lower.ends_with(".efi") {
+                    continue;
+                }
+                let named_shim = lower.starts_with("shim");
+                if !(named_shim || is_fallback_dir && lower.starts_with("boot")) {
+                    continue;
+                }
+                if file.metadata().map_or(true, |m| m.len() > MAX_SHIM_BYTES) {
+                    continue;
+                }
+                let Ok(bytes) = std::fs::read(file.path()) else {
+                    continue;
+                };
+                let version = embedded_shim_version(&bytes);
+                if !named_shim && version.is_none() && !has_shim_sbat_line(&bytes) {
+                    continue;
+                }
+                let digest = hex::encode(Sha256::digest(&bytes));
+                found.push((digest, format!("{root}/{vendor_name}/{name}"), version));
             }
         }
     }
-    // Fallback: pull a "shim_string" preceded by "Boot Loader Specification"
-    // signature shim places in its data section
-    None
-}
-
-/// Match shim versions against known-bug DB (Debian #1013320, etc.).
-fn check_shim_against_known_bugs(versions: &[(String, String)]) -> Vec<String> {
-    let mut hits = Vec::new();
-    for (path, ver) in versions {
-        if ver.starts_with("15.4-7") || ver.starts_with("15.4.7") {
-            hits.push(format!(
-                "{}: shim {} has Debian Bug #1013320 (RSA-4096 MOK freeze on ThinkPad X280)",
-                path, ver
-            ));
-        }
-        if ver.starts_with("15.7") {
-            hits.push(format!(
-                "{}: shim {} predates the SBAT enforcement strengthening in 15.8+; consider upgrading",
-                path, ver
-            ));
+    found.sort();
+    let mut copies: Vec<(String, ShimCopy)> = Vec::new();
+    for (digest, path, version) in found {
+        match copies.iter_mut().find(|(d, _)| *d == digest) {
+            Some((_, copy)) => copy.paths.push(path),
+            None => copies.push((
+                digest,
+                ShimCopy {
+                    paths: vec![path],
+                    version,
+                },
+            )),
         }
     }
-    hits
+    copies.into_iter().map(|(_, copy)| copy).collect()
+}
+
+/// The version shim's build embeds as `$Version: 15.8 $`. The SBAT line
+/// `shim,4,UEFI shim,shim,1,...` is not it: its fields are the component's
+/// SBAT generation (4) and the generation of the UEFI shim entry (1).
+fn embedded_shim_version(bytes: &[u8]) -> Option<String> {
+    const MARKER: &[u8] = b"$Version: ";
+    let start = bytes.windows(MARKER.len()).position(|w| w == MARKER)? + MARKER.len();
+    let tail = &bytes[start..];
+    let end = tail.iter().take(40).position(|&b| b == b' ' || b == 0)?;
+    let version = std::str::from_utf8(&tail[..end]).ok()?;
+    let plausible = !version.is_empty()
+        && version
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'~' | b'+' | b'_' | b'-'));
+    plausible.then(|| version.to_string())
+}
+
+fn has_shim_sbat_line(bytes: &[u8]) -> bool {
+    bytes
+        .windows(6)
+        .enumerate()
+        .any(|(i, w)| w == b"shim,4" && (i == 0 || matches!(bytes[i - 1], b'\n' | 0)))
+}
+
+fn shim_version_check(copies: &[ShimCopy]) -> CheckResult {
+    let files: usize = copies.iter().map(|c| c.paths.len()).sum();
+    let shims: Vec<(String, String)> = copies
+        .iter()
+        .map(|c| {
+            (
+                c.paths.join(", "),
+                c.version.clone().unwrap_or_else(|| "unknown".to_string()),
+            )
+        })
+        .collect();
+
+    let mut notes = Vec::new();
+    let mut advice = Vec::new();
+    for copy in copies {
+        let Some(version) = &copy.version else {
+            notes.push(format!(
+                "{}: no version marker in the binary",
+                copy.paths.join(", ")
+            ));
+            continue;
+        };
+        for quirk in crate::quirks::quirks_db().all() {
+            let Some(pattern) = &quirk.matchspec.shim_binary_version_pattern else {
+                continue;
+            };
+            let in_range = regex::Regex::new(pattern).is_ok_and(|re| re.is_match(version));
+            if in_range {
+                notes.push(format!(
+                    "shim {version} ({}) is in the range of quirk {}; the binary carries the \
+                     upstream version, not the distribution's package revision, so it can't \
+                     show whether this build has the bug",
+                    copy.paths.join(", "),
+                    quirk.id
+                ));
+                advice.push(quirk.remediation.workaround.clone());
+            }
+        }
+    }
+    advice.sort();
+    advice.dedup();
+
+    let decided = notes.is_empty();
+    let mut human = format!(
+        "{} distinct shim binar{} ({} file{})",
+        copies.len(),
+        if copies.len() == 1 { "y" } else { "ies" },
+        files,
+        if files == 1 { "" } else { "s" }
+    );
+    if decided {
+        human.push('.');
+    } else {
+        human.push_str(". ");
+        human.push_str(&notes.join("; "));
+    }
+    CheckResult {
+        name: "shim-mok.shim-version".to_string(),
+        status: if decided { Status::Pass } else { Status::Info },
+        severity: Severity::Info,
+        claim: json!({ "shims": shims }),
+        verification: None,
+        evidence: serde_json::Value::Null,
+        remediation: (!advice.is_empty()).then(|| advice.join("; ")),
+        quirk_refs: Vec::new(),
+        actions: Vec::new(),
+        human,
+    }
 }

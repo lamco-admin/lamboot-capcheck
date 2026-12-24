@@ -254,38 +254,10 @@ fn find_check_status(domain_results: &[DomainResult], fq_check: &str) -> Option<
 }
 
 fn collect_shim_versions(ctx: &Context) -> Vec<String> {
-    let mut versions = Vec::new();
-    for root in ["/boot/efi/EFI", "/boot/EFI", "/efi/EFI"] {
-        let Ok(rd) = std::fs::read_dir(ctx.path(root)) else {
-            continue;
-        };
-        for entry in rd.flatten() {
-            let vendor_dir = entry.path();
-            if !vendor_dir.is_dir() {
-                continue;
-            }
-            for shim_name in ["shimx64.efi", "shimaa64.efi", "shim.efi"] {
-                let p = vendor_dir.join(shim_name);
-                if let Ok(bytes) = std::fs::read(&p) {
-                    // shim embeds "Vendor Version: <vendor>=<x.y>" or "shim version <x.y>"
-                    let s = String::from_utf8_lossy(&bytes);
-                    for marker in ["shim version ", "Version: shim,"] {
-                        if let Some(idx) = s.find(marker) {
-                            let tail = &s[idx + marker.len()..];
-                            let ver: String = tail
-                                .chars()
-                                .take_while(|c| c.is_ascii_digit() || *c == '.')
-                                .collect();
-                            if !ver.is_empty() {
-                                versions.push(ver);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    versions
+    crate::domains::shim_mok::find_shim_copies(ctx)
+        .into_iter()
+        .filter_map(|copy| copy.version)
+        .collect()
 }
 
 fn match_bios_version_range(min: &Option<String>, max: &Option<String>, actual: &str) -> bool {

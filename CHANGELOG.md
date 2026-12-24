@@ -84,6 +84,12 @@ same; only the values differ.
 - `secure-boot --strict` no longer claims to fail on a dbx older than 30 days, and
   the domain summary no longer promises dbx coverage. No code did either; the
   option applies to the whole command.
+- The manual page lists the exit codes the tool returns: Exit 3 (TPM checks not
+  applicable) and the probe timeout under exit 1 are gone, because nothing returns
+  either, and exit 7 names the real case, baselines with different schema
+  versions. `--strict` applies to `audit` only, and the manual page, the help for
+  `verify`, `--strict` itself and `docs/commands.md` now say so. The behavior is
+  unchanged.
 - `help` answers for commands and domains. The help text, manual page and docs no
   longer say it also describes named checks.
 - `--redact` doesn't apply to `evidence-bundle`, which copies its evidence as it is

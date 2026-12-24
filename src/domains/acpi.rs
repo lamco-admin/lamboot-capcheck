@@ -15,6 +15,9 @@ use crate::report::{CheckResult, DomainName, DomainResult, RemediationAction, Se
 
 pub struct AcpiDomain;
 
+const ACPI_DENIED: &str =
+    "Can't read /sys/firmware/acpi/tables (permission denied). Run as root to check the tables";
+
 impl CapabilityDomain for AcpiDomain {
     fn discover(&self, ctx: &Context) -> DomainResult {
         let mut checks = Vec::new();
@@ -23,7 +26,11 @@ impl CapabilityDomain for AcpiDomain {
         if tables.is_empty() {
             checks.push(CheckResult::skip(
                 "acpi.table-list",
-                "No ACPI tables exposed via /sys/firmware/acpi/tables/",
+                if ctx.denied("/sys/firmware/acpi/tables") {
+                    ACPI_DENIED
+                } else {
+                    "No ACPI tables exposed via /sys/firmware/acpi/tables/"
+                },
             ));
             return DomainResult {
                 name: DomainName::Acpi,
@@ -163,10 +170,11 @@ impl CapabilityDomain for AcpiDomain {
                 }
             },
             human: if bad.is_empty() {
-                format!(
-                    "{} ACPI tables passed checksum; 0 failed",
-                    good.len()
-                )
+                if good.is_empty() && ctx.denied("/sys/firmware/acpi/tables") {
+                    ACPI_DENIED.to_string()
+                } else {
+                    format!("{} ACPI tables passed checksum; 0 failed", good.len())
+                }
             } else {
                 format!(
                     "{} ACPI tables passed checksum; {} failed: {}",

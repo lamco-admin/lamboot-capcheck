@@ -255,6 +255,7 @@ fn find_check_status(domain_results: &[DomainResult], fq_check: &str) -> Option<
 
 fn collect_shim_versions(ctx: &Context) -> Vec<String> {
     crate::domains::shim_mok::find_shim_copies(ctx)
+        .copies
         .into_iter()
         .filter_map(|copy| copy.version)
         .collect()

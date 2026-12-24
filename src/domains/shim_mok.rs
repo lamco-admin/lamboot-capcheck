@@ -121,14 +121,21 @@ impl CapabilityDomain for ShimMokDomain {
             ));
         }
 
-        let copies = find_shim_copies(ctx);
-        if copies.is_empty() {
+        let scan = find_shim_copies(ctx);
+        if !scan.copies.is_empty() {
+            checks.push(shim_version_check(&scan.copies));
+        } else if let Some(path) = scan.unreadable.first() {
+            checks.push(CheckResult::skip(
+                "shim-mok.shim-version",
+                format!(
+                    "Can't read {path} (permission denied). Run as root to find the shim version"
+                ),
+            ));
+        } else {
             checks.push(CheckResult::skip(
                 "shim-mok.shim-version",
                 "No shim binary found under EFI/ on the ESP",
             ));
-        } else {
-            checks.push(shim_version_check(&copies));
         }
 
         let status = Status::worst_of(checks.iter().map(|c| c.status));
@@ -357,6 +364,12 @@ pub(crate) struct ShimCopy {
     pub(crate) version: Option<String>,
 }
 
+pub(crate) struct ShimScan {
+    pub(crate) copies: Vec<ShimCopy>,
+    /// ESP locations that exist but this process isn't allowed to read.
+    pub(crate) unreadable: Vec<String>,
+}
+
 /// Binaries larger than this aren't shims, and reading them whole costs memory.
 const MAX_SHIM_BYTES: u64 = 16 * 1024 * 1024;
 
@@ -365,13 +378,20 @@ const MAX_SHIM_BYTES: u64 = 16 * 1024 * 1024;
 /// counts; so does a removable-media loader in `EFI/BOOT` whose content is a
 /// shim, since distributions often install shim there under the fallback name.
 /// Byte-identical files are one copy with several paths.
-pub(crate) fn find_shim_copies(ctx: &Context) -> Vec<ShimCopy> {
+pub(crate) fn find_shim_copies(ctx: &Context) -> ShimScan {
     use sha2::{Digest, Sha256};
 
     let mut found: Vec<(String, String, Option<String>)> = Vec::new();
+    let mut unreadable = Vec::new();
     for root in ["/boot/efi/EFI", "/efi/EFI", "/boot/EFI"] {
-        let Ok(vendors) = std::fs::read_dir(ctx.path(root)) else {
-            continue;
+        let vendors = match std::fs::read_dir(ctx.path(root)) {
+            Ok(vendors) => vendors,
+            Err(e) => {
+                if e.kind() == std::io::ErrorKind::PermissionDenied || ctx.denied(root) {
+                    unreadable.push(root.to_string());
+                }
+                continue;
+            }
         };
         for vendor in vendors.flatten() {
             if !vendor.path().is_dir() {
@@ -395,8 +415,14 @@ pub(crate) fn find_shim_copies(ctx: &Context) -> Vec<ShimCopy> {
                 if file.metadata().map_or(true, |m| m.len() > MAX_SHIM_BYTES) {
                     continue;
                 }
-                let Ok(bytes) = std::fs::read(file.path()) else {
-                    continue;
+                let bytes = match std::fs::read(file.path()) {
+                    Ok(bytes) => bytes,
+                    Err(e) => {
+                        if e.kind() == std::io::ErrorKind::PermissionDenied {
+                            unreadable.push(format!("{root}/{vendor_name}/{name}"));
+                        }
+                        continue;
+                    }
                 };
                 let version = embedded_shim_version(&bytes);
                 if !named_shim && version.is_none() && !has_shim_sbat_line(&bytes) {
@@ -421,7 +447,10 @@ pub(crate) fn find_shim_copies(ctx: &Context) -> Vec<ShimCopy> {
             )),
         }
     }
-    copies.into_iter().map(|(_, copy)| copy).collect()
+    ShimScan {
+        copies: copies.into_iter().map(|(_, copy)| copy).collect(),
+        unreadable,
+    }
 }
 
 /// The version shim's build embeds as `$Version: 15.8 $`. The SBAT line

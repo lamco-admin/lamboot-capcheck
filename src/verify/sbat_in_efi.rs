@@ -20,9 +20,19 @@ pub fn run(ctx: &Context) -> CheckResult {
     }
 
     if found.is_empty() {
+        let unreadable = ["/boot/efi/EFI", "/boot/EFI", "/efi/EFI"]
+            .into_iter()
+            .find(|root| ctx.denied(root));
         return CheckResult::skip(
             "secure-boot.sbat-in-efi-binaries",
-            "No EFI binaries found on the ESP",
+            match unreadable {
+                Some(root) => {
+                    format!(
+                        "Can't read {root} (permission denied). Run as root to check the binaries"
+                    )
+                }
+                None => "No EFI binaries found on the ESP".to_string(),
+            },
         );
     }
 

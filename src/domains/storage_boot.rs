@@ -75,9 +75,17 @@ impl CapabilityDomain for StorageBootDomain {
                 .with_claim(json!({ "entries": bls_entries })),
             );
         } else {
+            let unreadable = esp_candidates
+                .iter()
+                .find(|c| ctx.denied(format!("{}/EFI", c)));
             checks.push(CheckResult::skip(
                 "storage-boot.esp-location",
-                "No ESP candidate found (/boot/efi, /efi, /boot)",
+                match unreadable {
+                    Some(mount) => format!(
+                        "Can't read the ESP at {mount} (permission denied). Run as root to check it"
+                    ),
+                    None => "No ESP candidate found (/boot/efi, /efi, /boot)".to_string(),
+                },
             ));
         }
 

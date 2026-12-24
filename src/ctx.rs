@@ -117,6 +117,21 @@ impl SystemContext {
         self.path(rel).exists()
     }
 
+    /// Whether `rel` exists but this process isn't allowed to look at it (or,
+    /// for a directory, to list it). `exists` is false in that case too, so a
+    /// check that reports "not found" must ask this first: An unprivileged run
+    /// can't open the ESP or `/sys/firmware/acpi/tables`, and saying they're
+    /// missing sends the reader to fix the wrong thing.
+    pub(crate) fn denied(&self, rel: impl AsRef<Path>) -> bool {
+        let path = self.path(rel);
+        let blocked = |e: &std::io::Error| e.kind() == std::io::ErrorKind::PermissionDenied;
+        match std::fs::metadata(&path) {
+            Err(e) => blocked(&e),
+            Ok(meta) if meta.is_dir() => std::fs::read_dir(&path).is_err_and(|e| blocked(&e)),
+            Ok(_) => false,
+        }
+    }
+
     /// Read a single-line trim'd value (the sysfs convention).
     pub fn read_trim(&self, rel: impl AsRef<Path>) -> Result<String> {
         self.read_to_string(rel).map(|s| s.trim().to_string())

@@ -6,6 +6,61 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-24
+
+### Behavior changes for scripts
+
+A script that tests `$?`, reads `summary.exit_code`, or matches on a value in the
+JSON report sees these differences from 0.1.5. No JSON field was added, removed or
+renamed, and no field changed type; a test compares every field path and type with
+the 0.1.5 shape.
+
+Exit codes:
+
+| Situation | 0.1.5 | 0.1.6 |
+|---|---|---|
+| A usage error (an unknown option, a bad `--format`) | 2 | 1 |
+| `--target-root` or `--offline-bundle` naming a path that isn't a directory | 0 | 7 |
+| `check` with a name no check has | 0 | 1 |
+| `report` | 0 | the audit's code |
+| `--output` naming a path that can't be written | the audit's code | 1 |
+| `quirks --list \| head` and other closed pipes | 101 | 0 |
+| `baseline diff` of baselines with different schema versions | 0 | 7 |
+| `--strict` on an audit where checks only warned | 2 | 8 |
+
+`2` now means only that a check warned. `summary.exit_code` in the JSON report is
+now the code the process returns in every mode, including `--strict` and
+`--exit-on-fail`; before, it stayed at the audit's own code. `lamboot-install`
+reads that field.
+
+Documentation URLs in the JSON report and the help text now point into this
+repository, under `https://github.com/lamco-admin/lamboot-capcheck/blob/main/docs/`:
+
+| Where | 0.1.5 | 0.1.6 |
+|---|---|---|
+| `quirks_matched[].doc_url` (9 quirk records) | `https://lamboot.dev/quirks/<id>` | `quirks.md#<id>` |
+| `checks[].actions[].url` for ACPI checksums | `https://lamboot.dev/capcheck/acpi-checksums` and `.../acpi-checksums#facs` | `remediation.md#acpi-checksums` and `#acpi-checksums-facs` |
+| `checks[].actions[].url` for microcode age and SBAT | `https://lamboot.dev/capcheck/microcode-age` and `.../sbat-in-efi-binaries` | `remediation.md#microcode-age` and `#sbat-in-efi-binaries` |
+| `checks[].remediation` and a quirk's `manual_mitigation` | `https://lamboot.dev/docs/lvm-thin-migration` | `remediation.md#lvm-thin-migration` |
+| `help` output | `https://lamboot.dev/tools/capcheck/<command or domain>` | `commands.md#<command or domain>` |
+
+`--redact` now applies to every output format (it took effect only for Markdown).
+
+Values that were wrong in 0.1.5 and are now right. The field names and types are the
+same; only the values differ.
+
+| Field | 0.1.5 | 0.1.6 |
+|---|---|---|
+| `boot-mode.boot-current` `boot_current_hex` | `0100` for entry 1 (the raw little-endian bytes) | `0001`, as `efibootmgr` prints it |
+| `boot-mode.boot-current` `boot_order_hex` | `010008000200` | `0001,0008,0002` |
+| `network-boot.capability` counts | `PXEv4=0 PXEv6=0 HTTPv4=0 HTTPv6=0` on every machine | the number of such entries in the firmware's `Boot####` variables |
+| `network-boot.capability` `mac_correlations` | always empty | the entries tied to each interface by MAC address |
+| `shim-mok.shim-version` `shims[][1]` | `1` (the SBAT generation) | the version in the binary, for example `15.8`, or `unknown` |
+| `shim-mok.shim-version` `shims[][0]` | one path per fixed distribution directory | the paths of one distinct binary, joined with `, ` |
+| `shim-mok.shim-version` status | pass | info for a shim in the 15.4 to 15.7 range of the shim quirk |
+| `quirks_matched` | the shim 15.4 to 15.7 quirk never matched | it matches a shim in that range |
+
+
 ### Changed
 - Documentation links point into this repository. Help text, quirk records
   (`doc_url`), remediation actions (`open_url` actions in the report) and the
@@ -22,10 +77,53 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   real syntax (`baseline save`, `baseline diff`, `evidence-bundle --output`), the
   `tpm` domain name and the real exit codes. `--lamboot` no longer prints that it
   computed a verdict it then discards.
+- The README's chained example `verify firmware-id boot-mode --json` was rejected,
+  because options go before the commands. It, the audit examples in `help audit`
+  and `docs/commands.md` now show the real order, and a test runs every example
+  command in the README, the docs and the inline help through the parser.
+- `secure-boot --strict` no longer claims to fail on a dbx older than 30 days, and
+  the domain summary no longer promises dbx coverage. No code did either; the
+  option applies to the whole command.
+- `help` answers for commands and domains. The help text, manual page and docs no
+  longer say it also describes named checks.
+- `--redact` doesn't apply to `evidence-bundle`, which copies its evidence as it is
+  for the shim reviewer, and `report.json` inside holds the host name. The
+  `--redact` help, the `evidence-bundle` help, the manual page, the docs and the
+  README now say so. The behavior is unchanged.
 - The unused `smbios-lib` dependency is gone. The `smbios` feature is kept as an
   empty feature so a feature list that names it still builds.
 
 ### Fixed
+- `boot-mode.boot-current` printed the raw bytes of the little-endian entry numbers,
+  so entry 1 showed as `0100`, where `efibootmgr` says `0001`. `BootCurrent` and
+  `BootOrder` are now decoded and printed as four hex digits per entry, comma
+  separated.
+- `network-boot.capability` reported no PXE or HTTP boot entry on any machine. It
+  searched the bytes of each `Boot####` variable for ASCII text, but the
+  description is UTF-16LE. Each variable is now parsed as an EFI_LOAD_OPTION with
+  bounds checks, the description is decoded and matched without regard to case,
+  and the IPv4, IPv6, URI and MAC device path nodes are read.
+- `shim-mok.shim-version` reported version `1`, the SBAT generation of the shim
+  line, and its comparison against 15.4-7 could never match. The version now comes
+  from the `$Version` marker in the binary. Every vendor directory under `EFI/` is
+  scanned, a loader in `EFI/BOOT` counts when its content is a shim, and
+  byte-identical copies are listed once with all their paths. A binary carries the
+  upstream version and not the distribution's package revision, so a shim in the
+  affected range reports info and says it can't tell whether that build has the
+  bug. The shim quirk's version match, which also never fired, uses the same
+  scanner.
+- `summary.exit_code` stayed at the audit's own code under `--strict` and
+  `--exit-on-fail`. It is now the process's exit code, and `--strict` makes a
+  warning exit 8 as the help says.
+- `baseline diff` of baselines with different schema versions exits 7, as the manual
+  says, instead of 0.
+- A run without root said "No ESP candidate found", "No shimx64.efi found", "No EFI
+  binaries found on the ESP" and "0 ACPI tables passed checksum" for paths it
+  wasn't allowed to read. The checks now say "permission denied" and advise
+  running as root. Their status is still skip.
+- Replaying a snapshot bundle always warned "DMI source asymmetry", because a
+  bundle holds the sysfs DMI files and never the raw table. The check now skips
+  for an offline bundle or target root.
 - Failures that exited 0 now fail. `--target-root` or `--offline-bundle` naming a
   path that isn't a directory (a typo, a plain file) audited an empty tree and
   reported a clean machine; it now exits 7, as the manual says. `check` with a name

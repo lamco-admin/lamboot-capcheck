@@ -6,6 +6,44 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-24
+
+No exit code and no JSON field name or type changed. Only the text and the status
+of three checks changed, as described below, and a test compares every field path
+and type with the recorded report shape.
+
+### Fixed
+- `tpm.get-capability` ended in status `error` ("Permission denied (os error 13)")
+  and counted in `checks_error` when an unprivileged user ran the audit, because
+  `/dev/tpmrm0` is root-only. It is now a skip that says "Can't read /dev/tpmrm0
+  (permission denied). Run as root to query the TPM", like the ESP and ACPI checks
+  since 0.1.6, and it adds nothing to `checks_error`. `tpm.pcr-banks` and
+  `tpm.pcr-read` use the same mapping, so a permission failure is a skip in all
+  three and any other failure is still an error.
+- `boot-mode.kernel-cmdline-drift` warned on Fedora that the next reboot would
+  differ when nothing would. GRUB adds `BOOT_IMAGE=` to the live command line, and
+  the entries list the same parameters in another order. The check now ignores
+  `BOOT_IMAGE=` and `initrd=` and compares the parameters without regard to the
+  order of different keys. The values of a repeated key keep their order, since the
+  last `console=` is the primary one. A missing or added parameter, a changed value
+  and a repeated key with other values still warn. A Fedora guest that matches now
+  passes. One that carries `systemd.machine_id=` in the live line but not in
+  `/etc/kernel/cmdline`, or an entry that starts with the `$tuned_params` variable,
+  still warns, because those do differ from the live line.
+- The text of `secure-boot.state` for a disabled Secure Boot in setup mode was only
+  "Secure Boot is DISABLED." It now reads "Secure Boot is DISABLED and the platform
+  is in setup mode (no Platform Key is enrolled)." The text for an enabled Secure
+  Boot in setup mode uses the same wording. The fields `secure_boot` and
+  `setup_mode` are unchanged.
+
+### Added
+- Four scrubbed snapshots of lab guests (Debian with Secure Boot and a TPM, Fedora
+  in setup mode, a BIOS guest and a Fedora guest with two shims) under
+  `tests/fixtures/guests/`, and tests that replay them and check `BootCurrent`, the
+  shim versions, setup mode, BIOS detection and the command-line drift result. The
+  README there says what was scrubbed and how to make another. The fixtures aren't
+  part of the published crate.
+
 ## [0.1.6] - 2026-12-24
 
 ### Behavior changes for scripts

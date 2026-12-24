@@ -175,3 +175,32 @@ fn output_formatters_all_produce_output() {
         assert!(!text.is_empty(), "formatter {:?} produced empty output", f);
     }
 }
+
+#[test]
+fn a_replayed_bundle_does_not_warn_about_dmi_sources() {
+    // A bundle holds the sysfs DMI files and never the raw SMBIOS table, so
+    // comparing the two says nothing about the machine the bundle came from.
+    let fixture = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/uefi-q35-typical"
+    );
+    let ctx = Context::from_offline_bundle(fixture).expect("from_offline_bundle");
+    let r = audit(&ctx).expect("audit");
+    let check = r
+        .domains
+        .iter()
+        .flat_map(|d| &d.checks)
+        .find(|c| c.name == "firmware-id.smbios-consistency")
+        .expect("smbios-consistency present");
+    assert_eq!(
+        check.status,
+        lamboot_capcheck::Status::Skip,
+        "{}",
+        check.human
+    );
+    assert!(
+        check.human.contains("offline") && !check.human.contains("asymmetry"),
+        "{}",
+        check.human
+    );
+}

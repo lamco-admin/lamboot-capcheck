@@ -111,9 +111,14 @@ impl CapabilityDomain for FirmwareIdDomain {
         // and compares to the /sys/class/dmi/id text mirrors)
         let raw_dmi_present = ctx.exists("/sys/firmware/dmi/tables/DMI");
         let dmi_id_present = ctx.exists("/sys/class/dmi/id");
+        // A snapshot bundle keeps the sysfs mirrors but never the raw table, so
+        // a replay would always look asymmetric.
+        let raw_table_not_captured =
+            !raw_dmi_present && dmi_id_present && ctx.mode == crate::ctx::ContextMode::Offline;
         let consistency_status = match (raw_dmi_present, dmi_id_present) {
             (true, true) => Status::Pass,
             (false, false) => Status::Skip,
+            _ if raw_table_not_captured => Status::Skip,
             _ => Status::Warn,
         };
         checks.push(CheckResult {
@@ -131,6 +136,7 @@ impl CapabilityDomain for FirmwareIdDomain {
             actions: Vec::new(),
             human: match consistency_status {
                 Status::Pass => "Raw DMI table and sysfs DMI mirrors both present.".into(),
+                Status::Skip if raw_table_not_captured => "The raw DMI table isn't part of an offline bundle or target root, so it isn't compared with the sysfs DMI mirrors.".into(),
                 Status::Skip => "No DMI subsystem on this system (likely non-x86 platform).".into(),
                 _ => "DMI source asymmetry: raw=true, sysfs=false or vice versa.".into(),
             },

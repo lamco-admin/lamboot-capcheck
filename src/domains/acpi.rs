@@ -103,11 +103,19 @@ impl CapabilityDomain for AcpiDomain {
         let tables = enumerate_tables(ctx);
         let mut good: Vec<String> = Vec::new();
         let mut bad: Vec<String> = Vec::new();
+        let mut denied_tables = 0usize;
         for tbl in &tables {
             if !has_checksum_field(&tbl.name) {
                 continue;
             }
-            if let Ok(bytes) = std::fs::read(&tbl.path) {
+            let read = std::fs::read(&tbl.path);
+            if read
+                .as_ref()
+                .is_err_and(|e| e.kind() == std::io::ErrorKind::PermissionDenied)
+            {
+                denied_tables += 1;
+            }
+            if let Ok(bytes) = read {
                 let sum: u32 = bytes.iter().map(|b| u32::from(*b)).sum();
                 if (sum & 0xFF) == 0 {
                     good.push(tbl.name.clone());
@@ -170,7 +178,9 @@ impl CapabilityDomain for AcpiDomain {
                 }
             },
             human: if bad.is_empty() {
-                if good.is_empty() && ctx.denied("/sys/firmware/acpi/tables") {
+                if good.is_empty()
+                    && (denied_tables > 0 || ctx.denied("/sys/firmware/acpi/tables"))
+                {
                     ACPI_DENIED.to_string()
                 } else {
                     format!("{} ACPI tables passed checksum; 0 failed", good.len())

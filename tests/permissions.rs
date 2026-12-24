@@ -98,6 +98,19 @@ fn unreadable_acpi_tables_are_not_reported_as_absent_or_clean() {
 }
 
 #[test]
+fn acpi_tables_that_can_be_listed_but_not_read_are_not_reported_as_clean() {
+    // /sys/firmware/acpi/tables lists for everyone and holds root-only files.
+    let dir = tempfile::tempdir().unwrap();
+    let table = efi_fixture::write_file(dir.path(), "sys/firmware/acpi/tables/APIC", &[0u8; 44]);
+    let _guard = Unreadable(vec![table.clone()]);
+    std::fs::set_permissions(&table, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&table).is_ok() {
+        return;
+    }
+    says_permission_denied(&find(dir.path(), "acpi.checksums"), "0 ACPI tables passed");
+}
+
+#[test]
 fn a_machine_with_no_esp_still_says_so() {
     let dir = tempfile::tempdir().unwrap();
     efi_fixture::write_efivar(dir.path(), "SecureBoot", efi_fixture::EFI_GLOBAL_GUID, &[1]);

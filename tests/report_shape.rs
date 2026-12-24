@@ -115,7 +115,9 @@ fn check_or_record(inputs: &[(&str, BTreeSet<String>)]) {
     if std::env::var_os("CAPCHECK_RECORD_SHAPE").is_some() {
         let mut text = String::new();
         for (name, shape) in inputs {
-            text.push_str(&format!("## {name}\n"));
+            text.push_str("## ");
+            text.push_str(name);
+            text.push('\n');
             for line in shape {
                 text.push_str(line);
                 text.push('\n');

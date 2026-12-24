@@ -168,3 +168,63 @@ fn exit_on_fail_is_reflected_in_the_report_when_it_overrides_a_quirk() {
     assert_eq!(report_exit_code(quirk.path(), &[]), (4, 4));
     assert_eq!(report_exit_code(quirk.path(), &["--exit-on-fail"]), (8, 8));
 }
+
+/// Save a baseline of `root` and rewrite its schema version.
+fn baseline_with_schema(root: &std::path::Path, schema: u64) -> tempfile::NamedTempFile {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    let path = file.path().to_str().unwrap();
+    let saved = run(&[
+        "--target-root",
+        root.to_str().unwrap(),
+        "baseline",
+        "save",
+        path,
+    ]);
+    assert!(saved.status.code().is_some(), "{saved:?}");
+    let mut json: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(file.path()).unwrap()).unwrap();
+    json["schema_version"] = schema.into();
+    std::fs::write(file.path(), serde_json::to_vec(&json).unwrap()).unwrap();
+    file
+}
+
+#[test]
+fn diffing_a_baseline_with_an_unknown_schema_exits_7() {
+    let root = warning_root();
+    let current = baseline_with_schema(root.path(), 1);
+    let unknown = baseline_with_schema(root.path(), 99);
+    let root_arg = root.path().to_str().unwrap();
+
+    let against_live = run(&[
+        "--target-root",
+        root_arg,
+        "baseline",
+        "diff",
+        unknown.path().to_str().unwrap(),
+    ]);
+    assert_eq!(against_live.status.code(), Some(7));
+    let diff: serde_json::Value = serde_json::from_slice(&against_live.stdout).unwrap();
+    assert_eq!(diff["schema_check"]["compatible"], false);
+
+    let pair = run(&[
+        "baseline",
+        "diff",
+        current.path().to_str().unwrap(),
+        unknown.path().to_str().unwrap(),
+    ]);
+    assert_eq!(pair.status.code(), Some(7));
+}
+
+#[test]
+fn diffing_baselines_of_the_same_schema_still_exits_0() {
+    let root = warning_root();
+    let a = baseline_with_schema(root.path(), 1);
+    let b = baseline_with_schema(root.path(), 1);
+    let pair = run(&[
+        "baseline",
+        "diff",
+        a.path().to_str().unwrap(),
+        b.path().to_str().unwrap(),
+    ]);
+    assert_eq!(pair.status.code(), Some(0));
+}

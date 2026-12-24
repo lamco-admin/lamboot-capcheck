@@ -369,15 +369,7 @@ fn main() -> ExitCode {
                     "{}",
                     serde_json::to_string_pretty(&diff).unwrap_or_default()
                 );
-                if exit_on_regression
-                    && matches!(
-                        diff.overall,
-                        lamboot_capcheck::baseline::DiffVerdict::Regressed
-                            | lamboot_capcheck::baseline::DiffVerdict::Mixed
-                    )
-                {
-                    effective_exit = 8;
-                }
+                effective_exit = baseline_diff_exit(&diff, exit_on_regression, effective_exit);
             }
             Command::BaselineDiffPair {
                 a,
@@ -403,15 +395,7 @@ fn main() -> ExitCode {
                     "{}",
                     serde_json::to_string_pretty(&diff).unwrap_or_default()
                 );
-                if exit_on_regression
-                    && matches!(
-                        diff.overall,
-                        lamboot_capcheck::baseline::DiffVerdict::Regressed
-                            | lamboot_capcheck::baseline::DiffVerdict::Mixed
-                    )
-                {
-                    effective_exit = 8;
-                }
+                effective_exit = baseline_diff_exit(&diff, exit_on_regression, effective_exit);
             }
             Command::Snapshot { bundle } => {
                 if let Err(e) = lamboot_capcheck::snapshot::capture(&ctx, &bundle) {
@@ -553,6 +537,33 @@ fn report_so_far_or_fresh_audit(
         Some(report) => Ok(report.clone()),
         None => lamboot_capcheck::audit(ctx),
     }
+}
+
+/// A baseline of a schema this build doesn't read can't be compared, whatever
+/// the diff of the fields it does share says; that is exit 7 like any other
+/// input the tool can't use. A regression is exit 8 only when asked for.
+fn baseline_diff_exit(
+    diff: &lamboot_capcheck::baseline::DiffReport,
+    exit_on_regression: bool,
+    current: i32,
+) -> i32 {
+    if !diff.schema_check.compatible {
+        eprintln!(
+            "lamboot-capcheck: the baselines have different schema versions ({} and {}); \
+             the diff is not meaningful",
+            diff.schema_check.a_schema, diff.schema_check.b_schema
+        );
+        return 7;
+    }
+    let regressed = matches!(
+        diff.overall,
+        lamboot_capcheck::baseline::DiffVerdict::Regressed
+            | lamboot_capcheck::baseline::DiffVerdict::Mixed
+    );
+    if exit_on_regression && regressed {
+        return 8;
+    }
+    current
 }
 
 /// The process exit code for a report, written back into the report so the

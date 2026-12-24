@@ -26,11 +26,11 @@ include = [
     "src/**/*.rs",
     "quirks.d/**/*.toml",
     "man/*.1",
-    "README.md",
-    "ROADMAP.md",
-    "CHANGELOG.md",
-    "LICENSE-MIT",
-    "LICENSE-APACHE",
+    "/README.md",
+    "/ROADMAP.md",
+    "/CHANGELOG.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
 ]
 
 [dependencies]

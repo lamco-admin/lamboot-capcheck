@@ -44,6 +44,12 @@ and type with the recorded report shape.
   README there says what was scrubbed and how to make another. The fixtures aren't
   part of the published crate.
 
+### Changed
+- The `include` list in `Cargo.toml` names the root files (`README.md`,
+  `ROADMAP.md`, `CHANGELOG.md` and the two licenses) with a leading slash. Without
+  it, the pattern matched at any depth and put `tests/fixtures/guests/README.md` in
+  the package. The package is the same 66 files as 0.1.6.
+
 ## [0.1.6] - 2026-12-24
 
 ### Behavior changes for scripts

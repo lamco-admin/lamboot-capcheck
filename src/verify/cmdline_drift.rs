@@ -4,6 +4,8 @@
 //! (`/proc/cmdline`) against the cmdline values stored in BLS entries
 //! and /etc/kernel/cmdline. A mismatch is a Warn - the next reboot
 //! will use a different kernel cmdline than the one currently running.
+//! Parameter order and the loader's own `BOOT_IMAGE=` and `initrd=` aren't
+//! differences.
 
 use crate::ctx::Context;
 use crate::report::{CheckResult, RemediationAction, Status};
@@ -132,8 +134,15 @@ pub fn run(ctx: &Context) -> CheckResult {
     res
 }
 
+/// The bootloader adds `BOOT_IMAGE=` and `initrd=` to the live line, so the
+/// sources never carry them. The rest is compared without regard to order
+/// between different keys; the values of one repeated key keep their order,
+/// because the kernel uses the last `console=` as the primary one.
 fn normalize(cmdline: &str) -> String {
-    let mut toks: Vec<_> = cmdline.split_whitespace().collect();
-    toks.sort_unstable();
+    let mut toks: Vec<_> = cmdline
+        .split_whitespace()
+        .filter(|t| !t.starts_with("BOOT_IMAGE=") && !t.starts_with("initrd="))
+        .collect();
+    toks.sort_by_key(|t| t.split_once('=').map_or(*t, |(key, _)| key));
     toks.join(" ")
 }

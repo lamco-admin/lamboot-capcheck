@@ -179,8 +179,8 @@ fn main() -> ExitCode {
         match cmd {
             Command::Audit => match lamboot_capcheck::audit_parallel(&ctx, threads) {
                 Ok(r) => {
-                    let r = apply_strict_and_lamboot(r, strict, cli.lamboot, &ctx);
-                    effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                    let mut r = apply_strict_and_lamboot(r, strict, cli.lamboot, &ctx);
+                    effective_exit = settle_exit(&mut r, exit_on_fail);
                     output_failed |=
                         !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                     last_report = Some(r);
@@ -192,8 +192,8 @@ fn main() -> ExitCode {
             },
             Command::Discover { domains } => {
                 match lamboot_capcheck::discover_only(&ctx, &domains) {
-                    Ok(r) => {
-                        effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                    Ok(mut r) => {
+                        effective_exit = settle_exit(&mut r, exit_on_fail);
                         output_failed |=
                             !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                         last_report = Some(r);
@@ -205,8 +205,8 @@ fn main() -> ExitCode {
                 }
             }
             Command::Verify { domains } => match lamboot_capcheck::verify_only(&ctx, &domains) {
-                Ok(r) => {
-                    effective_exit = pick_exit(r.summary.exit_code, exit_on_fail, &r);
+                Ok(mut r) => {
+                    effective_exit = settle_exit(&mut r, exit_on_fail);
                     output_failed |=
                         !emit_report(&r, effective_format, ansi, redact_pref, &cli.output);
                     last_report = Some(r);
@@ -452,13 +452,14 @@ fn main() -> ExitCode {
                 }
             }
             Command::Report { no_redact } => {
-                let report = match report_so_far_or_fresh_audit(&last_report, &ctx) {
+                let mut report = match report_so_far_or_fresh_audit(&last_report, &ctx) {
                     Ok(report) => report,
                     Err(e) => {
                         eprintln!("audit: {}", e);
                         return ExitCode::from(e.exit_code() as u8);
                     }
                 };
+                effective_exit = settle_exit(&mut report, exit_on_fail);
                 let opts = lamboot_capcheck::output::FormatterOptions {
                     ansi: false,
                     redact: !no_redact, // markdown redact ON by default
@@ -471,7 +472,6 @@ fn main() -> ExitCode {
                         return ExitCode::from(1);
                     }
                 }
-                effective_exit = pick_exit(report.summary.exit_code, exit_on_fail, &report);
                 last_report = Some(report);
             }
             Command::Plugins(action) => {
@@ -555,6 +555,15 @@ fn report_so_far_or_fresh_audit(
     }
 }
 
+/// The process exit code for a report, written back into the report so the
+/// JSON's `summary.exit_code` (which the installer reads) is the code the
+/// process returns.
+fn settle_exit(r: &mut lamboot_capcheck::CapcheckReport, exit_on_fail: bool) -> i32 {
+    let code = pick_exit(r.summary.exit_code, exit_on_fail, r);
+    r.summary.exit_code = code;
+    code
+}
+
 fn pick_exit(summary_exit: i32, exit_on_fail: bool, r: &lamboot_capcheck::CapcheckReport) -> i32 {
     if exit_on_fail
         && r.domains.iter().any(|d| {
@@ -576,15 +585,7 @@ fn apply_strict_and_lamboot(
     ctx: &Context,
 ) -> lamboot_capcheck::CapcheckReport {
     if strict {
-        for d in &mut r.domains {
-            for c in &mut d.checks {
-                if c.status == lamboot_capcheck::Status::Warn {
-                    c.status = lamboot_capcheck::Status::Fail;
-                }
-            }
-        }
-        r.summary =
-            lamboot_capcheck::report::ReportSummary::from_results(&r.domains, &r.quirks_matched);
+        promote_warnings_to_failures(&mut r);
     }
     if lamboot {
         let _ = lamboot_capcheck::lamboot::assess(ctx, &r);
@@ -603,17 +604,24 @@ fn apply_strict_and_lamboot(
     _ctx: &Context,
 ) -> lamboot_capcheck::CapcheckReport {
     if strict {
-        for d in &mut r.domains {
-            for c in &mut d.checks {
-                if c.status == lamboot_capcheck::Status::Warn {
-                    c.status = lamboot_capcheck::Status::Fail;
-                }
-            }
-        }
-        r.summary =
-            lamboot_capcheck::report::ReportSummary::from_results(&r.domains, &r.quirks_matched);
+        promote_warnings_to_failures(&mut r);
     }
     r
+}
+
+fn promote_warnings_to_failures(r: &mut lamboot_capcheck::CapcheckReport) {
+    for d in &mut r.domains {
+        for c in &mut d.checks {
+            if c.status == lamboot_capcheck::Status::Warn {
+                c.status = lamboot_capcheck::Status::Fail;
+            }
+        }
+        // The summary's exit code comes from the domain statuses, so they have
+        // to follow their checks.
+        d.status = lamboot_capcheck::Status::worst_of(d.checks.iter().map(|c| c.status));
+    }
+    r.summary =
+        lamboot_capcheck::report::ReportSummary::from_results(&r.domains, &r.quirks_matched);
 }
 
 fn build_json_schema() -> serde_json::Value {

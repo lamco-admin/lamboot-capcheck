@@ -97,3 +97,74 @@ fn a_usage_error_does_not_look_like_a_warning() {
     assert_eq!(code(&["--no-such-flag"]), 1);
     assert_eq!(code(&["--help"]), 0);
 }
+
+/// A root whose audit only warns (a boot entry naming a kernel that isn't
+/// there), so its exit code is 2.
+fn warning_root() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let entry = dir.path().join("boot/efi/loader/entries/a.conf");
+    std::fs::create_dir_all(entry.parent().unwrap()).unwrap();
+    std::fs::write(entry, "title x\nlinux /vmlinuz-x\ninitrd /initrd-x\n").unwrap();
+    std::fs::create_dir_all(dir.path().join("sys/firmware/efi/efivars")).unwrap();
+    dir
+}
+
+/// A failing audit on a machine that also matches a critical quirk, so the
+/// report's own code (4) is lower than the one `--exit-on-fail` asks for (8).
+fn failing_root_with_critical_quirk() -> tempfile::TempDir {
+    let dir = failing_root();
+    let dmi = dir.path().join("sys/class/dmi/id");
+    std::fs::create_dir_all(&dmi).unwrap();
+    std::fs::write(dmi.join("sys_vendor"), "LENOVO\n").unwrap();
+    std::fs::write(dmi.join("product_name"), "80Q6\n").unwrap();
+    dir
+}
+
+fn report_exit_code(root: &std::path::Path, flags: &[&str]) -> (i32, i64) {
+    let mut args = vec!["--target-root", root.to_str().unwrap(), "--json"];
+    args.extend_from_slice(flags);
+    args.push("audit");
+    let out = run(&args);
+    let json: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    (
+        out.status.code().unwrap(),
+        json["summary"]["exit_code"].as_i64().unwrap(),
+    )
+}
+
+#[test]
+fn the_reports_exit_code_is_the_process_exit_code_in_every_mode() {
+    let warn = warning_root();
+    let fail = failing_root();
+    let quirk = failing_root_with_critical_quirk();
+    for root in [&warn, &fail, &quirk] {
+        for flags in [
+            vec![],
+            vec!["--strict"],
+            vec!["--exit-on-fail"],
+            vec!["--strict", "--exit-on-fail"],
+        ] {
+            let (process, reported) = report_exit_code(root.path(), &flags);
+            assert_eq!(
+                i64::from(process),
+                reported,
+                "{:?} with {flags:?}",
+                root.path()
+            );
+        }
+    }
+}
+
+#[test]
+fn strict_turns_a_warning_into_the_failure_exit_code() {
+    let warn = warning_root();
+    assert_eq!(report_exit_code(warn.path(), &[]), (2, 2));
+    assert_eq!(report_exit_code(warn.path(), &["--strict"]), (8, 8));
+}
+
+#[test]
+fn exit_on_fail_is_reflected_in_the_report_when_it_overrides_a_quirk() {
+    let quirk = failing_root_with_critical_quirk();
+    assert_eq!(report_exit_code(quirk.path(), &[]), (4, 4));
+    assert_eq!(report_exit_code(quirk.path(), &["--exit-on-fail"]), (8, 8));
+}

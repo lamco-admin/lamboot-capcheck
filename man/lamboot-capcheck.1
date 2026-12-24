@@ -62,7 +62,7 @@ Save the current results as a baseline.
 Compare the current results with a saved baseline, or compare two saved
 baselines. With
 .BR \-\-exit\-on\-regression ,
-exit nonzero when something got worse.
+exit with status 8 when something got worse.
 .TP
 .B snapshot \-\-bundle \fIDIR\fR
 Copy the inputs the checks read into a bundle, for
@@ -181,7 +181,9 @@ Don't look for plugins.
 Exit with status 8 when any check fails.
 .TP
 .B \-\-strict
-Count warnings as failures.
+Count warnings as failures. Only
+.B audit
+applies it: The other commands report warnings as warnings.
 .TP
 .B \-\-timeout \fISECONDS\fR
 Accepted for compatibility. Checks aren't given a time limit yet, so the value
@@ -215,21 +217,18 @@ Print the version.
 Every check passed, or reported information or nothing to do.
 .TP
 .B 1
-An error: A file couldn't be read, a probe timed out, a report couldn't be
-written, the command line was wrong, or something else went wrong.
+An error: A file couldn't be read, a report couldn't be written, the command
+line was wrong, or something else went wrong.
 .TP
 .B 2
 At least one check warned.
-.TP
-.B 3
-The TPM checks don't apply on this machine.
 .TP
 .B 4
 A critical firmware quirk matches: Changing the boot setup isn't safe here.
 .TP
 .B 7
 An input isn't available: The offline bundle or target root can't be read,
-or a baseline has an unknown schema version.
+or the two sides of a baseline diff have different schema versions.
 .TP
 .B 8
 At least one check failed.

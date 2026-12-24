@@ -1,4 +1,4 @@
-//! Domain 3: secure-boot - SB state + key hierarchy + dbx coverage + cert chain.
+//! Domain 3: secure-boot - SB state + key hierarchy + dbx presence + cert chain.
 
 use serde_json::json;
 

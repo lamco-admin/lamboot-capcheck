@@ -5,7 +5,9 @@
 
 use std::process::Command;
 
+use clap::Parser;
 use lamboot_capcheck::DomainName;
+use lamboot_capcheck::cli::{Cli, parse_commands};
 
 const README: &str = include_str!("../README.md");
 const MANUAL: &str = include_str!("../man/lamboot-capcheck.1");
@@ -173,5 +175,101 @@ fn every_documentation_link_names_a_page_and_heading_in_this_repository() {
     assert!(links.len() > 40, "found only {} links", links.len());
     for link in links {
         assert_link_resolves(&link);
+    }
+}
+
+/// The command lines a document shows as examples: lines that start with the
+/// program name, minus a trailing `# comment`. Lines with placeholders or a
+/// pipe are descriptions, not commands to type.
+fn example_commands(text: &str) -> Vec<String> {
+    text.lines()
+        .map(|l| l.trim().trim_start_matches("$ "))
+        .filter(|l| l.starts_with("lamboot-capcheck "))
+        .map(|l| l.split(" #").next().unwrap().trim().to_string())
+        .filter(|l| !l.contains(['<', '>', '[', ']', '|', '{']))
+        .collect()
+}
+
+fn rejection(source: &str, command: &str) -> Option<String> {
+    let cli = match Cli::try_parse_from(command.split_whitespace()) {
+        Ok(cli) => cli,
+        Err(e) => return Some(format!("{source}: `{command}` is rejected: {e}")),
+    };
+    parse_commands(&cli.tokens)
+        .err()
+        .map(|e| format!("{source}: `{command}` is rejected: {e}"))
+}
+
+#[test]
+fn every_example_command_in_the_documents_parses() {
+    let mut seen = 0;
+    let mut rejected = Vec::new();
+    for (source, text) in [
+        ("README.md", README.to_string()),
+        (
+            "docs/commands.md",
+            std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/commands.md"))
+                .unwrap(),
+        ),
+    ] {
+        for command in example_commands(&text) {
+            rejected.extend(rejection(source, &command));
+            seen += 1;
+        }
+    }
+    for name in lamboot_capcheck::help::all_check_names() {
+        let help = lamboot_capcheck::help::detail_help(name).unwrap();
+        for command in example_commands(&help) {
+            rejected.extend(rejection(&format!("help {name}"), &command));
+            seen += 1;
+        }
+    }
+    assert!(rejected.is_empty(), "{}", rejected.join("\n"));
+    assert!(seen > 15, "found only {seen} example commands");
+}
+
+#[test]
+fn no_text_promises_a_dbx_age_limit() {
+    for file in shipped_text_files() {
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(
+            !text.contains("dbx older than"),
+            "{} describes a dbx age check the tool doesn't have",
+            file.display()
+        );
+    }
+    assert!(
+        !lamboot_capcheck::help::detail_help("secure-boot")
+            .unwrap()
+            .contains("--strict"),
+        "secure-boot has no option of its own"
+    );
+}
+
+#[test]
+fn help_offers_only_the_names_it_answers() {
+    // `help secure-boot.state` has no entry: help covers commands and domains.
+    assert!(lamboot_capcheck::help::detail_help("secure-boot.state").is_none());
+    let long_help = Command::new(env!("CARGO_BIN_EXE_lamboot-capcheck"))
+        .arg("--help")
+        .output()
+        .unwrap();
+    let texts = [
+        String::from_utf8_lossy(&long_help.stdout).to_string(),
+        lamboot_capcheck::help::full_help(),
+        lamboot_capcheck::help::detail_help("help").unwrap(),
+        MANUAL.to_string(),
+        std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/docs/commands.md")).unwrap(),
+    ];
+    for text in texts {
+        for promise in [
+            "domain / check",
+            "or named check",
+            "OR_CHECK",
+            "domain and check",
+            "domain, or check",
+        ] {
+            assert!(!text.contains(promise), "help text still says `{promise}`");
+        }
     }
 }

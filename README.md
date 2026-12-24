@@ -26,13 +26,16 @@ Requires Rust 1.88+. Linux only: It reads `/sys`, `/proc`, the ESP, and (with
 lamboot-capcheck                      # full audit, human-readable
 lamboot-capcheck --json               # machine-readable
 lamboot-capcheck verify secure-boot   # a single domain
-lamboot-capcheck verify firmware-id boot-mode --json   # chained
+lamboot-capcheck --json verify firmware-id boot-mode   # chained; options go first
 lamboot-capcheck help secure-boot     # per-domain help
 lamboot-capcheck evidence-bundle --output out/   # capture a portable evidence bundle
 lamboot-capcheck baseline save b.json            # record the current state
 lamboot-capcheck baseline diff b.json            # report drift from it
 lamboot-capcheck snapshot --bundle dir/          # copy the inputs for --offline-bundle
 ```
+
+Options such as `--json` go before the commands; a token after a command is read as
+part of that command.
 
 Exit codes: `0` nothing to report, `1` error (including a usage error), `2` a check
 warned, `4` a critical quirk matched, `7` an input isn't available, `8` a check

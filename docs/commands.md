@@ -65,8 +65,8 @@ audit
 
   examples:
     lamboot-capcheck audit
-    lamboot-capcheck audit --strict --exit-on-fail
-    lamboot-capcheck audit --json --output /var/lib/lamboot/audit.json
+    lamboot-capcheck --strict --exit-on-fail audit
+    lamboot-capcheck --json --output /var/lib/lamboot/audit.json audit
 
   capability:
     root required:    false
@@ -279,10 +279,10 @@ help
   aliases:  h
   category: Help
   summary:  Three-surface inline help: bare prints full listing; with arg, deep-dives
-  syntax:   help [SUBCOMMAND_OR_DOMAIN_OR_CHECK]
+  syntax:   help [SUBCOMMAND_OR_DOMAIN]
 
   arguments:
-    [NAME]                       Subcommand, domain, or named check to deep-dive on
+    [NAME]                       Subcommand or domain to deep-dive on
 
   examples:
     lamboot-capcheck help
@@ -405,11 +405,8 @@ report
 secure-boot
   aliases:  sb
   category: Secure Boot stack
-  summary:  Secure Boot state + key hierarchy + dbx coverage + cert-chain verification
-  syntax:   discover|verify secure-boot [--strict]
-
-  arguments:
-    --strict                     Fail on dbx older than 30 days
+  summary:  Secure Boot state + key hierarchy + dbx presence + cert-chain verification
+  syntax:   discover|verify secure-boot
 
   examples:
     lamboot-capcheck verify secure-boot
@@ -568,7 +565,7 @@ verify
 
   examples:
     lamboot-capcheck verify secure-boot
-    lamboot-capcheck verify firmware-id boot-mode storage-boot --json
+    lamboot-capcheck --json verify firmware-id boot-mode storage-boot
 
   capability:
     root required:    false

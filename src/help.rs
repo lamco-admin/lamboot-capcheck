@@ -184,7 +184,7 @@ pub fn full_help() -> String {
     let mut out = String::new();
     out.push_str("lamboot-capcheck - firmware/BIOS capability detection + verification\n\n");
     out.push_str(
-        "Inline help registry. Every subcommand, domain, and named check is listed.\n\
+        "Inline help registry. Every subcommand and domain is listed.\n\
          Use `lamboot-capcheck help <name>` for a deep-dive on any entry.\n",
     );
     for &cat in CATEGORY_ORDER {
@@ -281,8 +281,8 @@ const ALL_CHECKS: &[CheckDoc] = &[
         ],
         examples: &[
             "lamboot-capcheck audit",
-            "lamboot-capcheck audit --strict --exit-on-fail",
-            "lamboot-capcheck audit --json --output /var/lib/lamboot/audit.json",
+            "lamboot-capcheck --strict --exit-on-fail audit",
+            "lamboot-capcheck --json --output /var/lib/lamboot/audit.json audit",
         ],
         root_required: false,
         network_required: false,
@@ -325,7 +325,7 @@ const ALL_CHECKS: &[CheckDoc] = &[
         ],
         examples: &[
             "lamboot-capcheck verify secure-boot",
-            "lamboot-capcheck verify firmware-id boot-mode storage-boot --json",
+            "lamboot-capcheck --json verify firmware-id boot-mode storage-boot",
         ],
         root_required: false,
         network_required: false,
@@ -342,11 +342,8 @@ const ALL_CHECKS: &[CheckDoc] = &[
         aliases: &["h"],
         category: Category::Help,
         summary: "Three-surface inline help: bare prints full listing; with arg, deep-dives",
-        syntax: "help [SUBCOMMAND_OR_DOMAIN_OR_CHECK]",
-        args: &[(
-            "[NAME]",
-            "Subcommand, domain, or named check to deep-dive on",
-        )],
+        syntax: "help [SUBCOMMAND_OR_DOMAIN]",
+        args: &[("[NAME]", "Subcommand or domain to deep-dive on")],
         examples: &[
             "lamboot-capcheck help",
             "lamboot-capcheck help secure-boot",
@@ -495,9 +492,9 @@ const ALL_CHECKS: &[CheckDoc] = &[
         name: "secure-boot",
         aliases: &["sb"],
         category: Category::SecureBootStack,
-        summary: "Secure Boot state + key hierarchy + dbx coverage + cert-chain verification",
-        syntax: "discover|verify secure-boot [--strict]",
-        args: &[("--strict", "Fail on dbx older than 30 days")],
+        summary: "Secure Boot state + key hierarchy + dbx presence + cert-chain verification",
+        syntax: "discover|verify secure-boot",
+        args: &[],
         examples: &[
             "lamboot-capcheck verify secure-boot",
             "lamboot-capcheck check secure-boot.state",

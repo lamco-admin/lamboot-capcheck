@@ -16,7 +16,7 @@ use crate::report::DomainName;
     name = "lamboot-capcheck",
     version,
     about = "Firmware/BIOS capability detection + verification tool.",
-    long_about = "Discovers what the firmware claims; verifies what holds up; matches against a curated quirks DB. Bootloader-focused, vendor-neutral, with optional LamBoot add-ons.\n\nRun `lamboot-capcheck help` for the inline registry, or `lamboot-capcheck help <name>` to deep-dive any subcommand / domain / check.",
+    long_about = "Discovers what the firmware claims; verifies what holds up; matches against a curated quirks DB. Bootloader-focused, vendor-neutral, with optional LamBoot add-ons.\n\nRun `lamboot-capcheck help` for the inline registry, or `lamboot-capcheck help <name>` to deep-dive any subcommand or domain.",
     after_help = crate::help::after_help_text(),
 )]
 pub struct Cli {

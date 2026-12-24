@@ -153,11 +153,8 @@ impl CapabilityDomain for Tpm2Domain {
             }
             Err(e) => {
                 result.checks.push(
-                    CheckResult::error(
-                        "tpm.get-capability",
-                        format!("TPM2_GetCapability failed: {}", e),
-                    )
-                    .with_verification(json!({ "error": e.to_string() })),
+                    tpm_failure("tpm.get-capability", "TPM2_GetCapability", &e)
+                        .with_verification(json!({ "error": e.to_string() })),
                 );
                 return; // skip subsequent probes
             }
@@ -179,10 +176,9 @@ impl CapabilityDomain for Tpm2Domain {
                 );
             }
             Err(e) => {
-                result.checks.push(CheckResult::error(
-                    "tpm.pcr-banks",
-                    format!("TPM2_GetCapability(PCRS) failed: {}", e),
-                ));
+                result
+                    .checks
+                    .push(tpm_failure("tpm.pcr-banks", "TPM2_GetCapability(PCRS)", &e));
             }
         }
 
@@ -206,15 +202,26 @@ impl CapabilityDomain for Tpm2Domain {
                 );
             }
             Err(e) => {
-                result.checks.push(CheckResult::error(
-                    "tpm.pcr-read",
-                    format!("TPM2_PCR_Read failed: {}", e),
-                ));
+                result
+                    .checks
+                    .push(tpm_failure("tpm.pcr-read", "TPM2_PCR_Read", &e));
             }
         }
 
         result.status = Status::worst_of(result.checks.iter().map(|c| c.status));
     }
+}
+
+/// The device is root-only on most systems. A caller who can't open it hasn't
+/// found a TPM fault, so that's a skip like the other unreadable inputs.
+fn tpm_failure(name: &str, command: &str, e: &std::io::Error) -> CheckResult {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        return CheckResult::skip(
+            name,
+            "Can't read /dev/tpmrm0 (permission denied). Run as root to query the TPM",
+        );
+    }
+    CheckResult::error(name, format!("{command} failed: {e}"))
 }
 
 // ── Tiny client ────────────────────────────────────────────────────────

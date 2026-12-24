@@ -8,6 +8,9 @@ mod efi_fixture;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
+use lamboot_capcheck::ctx::ContextMode;
+use lamboot_capcheck::domains::CapabilityDomain;
+use lamboot_capcheck::domains::tpm2::Tpm2Domain;
 use lamboot_capcheck::{CheckResult, Context, Status, audit};
 
 /// Restores the modes so the temporary directory can be removed.
@@ -118,4 +121,49 @@ fn a_machine_with_no_esp_still_says_so() {
     assert!(c.human.contains("No ESP candidate found"), "{}", c.human);
     let c = find(dir.path(), "shim-mok.shim-version");
     assert!(c.human.contains("No shim"), "{}", c.human);
+}
+
+/// The TPM probe only runs against a live system, so the context is switched
+/// to running mode over a directory that stands in for `/`.
+fn tpm_checks_on_unreadable_device() -> Option<Vec<CheckResult>> {
+    let dir = tempfile::tempdir().unwrap();
+    let device = efi_fixture::write_file(dir.path(), "dev/tpmrm0", &[]);
+    std::fs::set_permissions(&device, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(&device)
+        .is_ok()
+    {
+        return None;
+    }
+    let mut ctx = Context::from_target_root(dir.path()).unwrap();
+    ctx.mode = ContextMode::Running;
+    let mut result = Tpm2Domain.discover(&ctx);
+    Tpm2Domain.verify(&ctx, &mut result);
+    std::fs::set_permissions(&device, std::fs::Permissions::from_mode(0o600)).unwrap();
+    Some(result.checks)
+}
+
+#[test]
+fn a_tpm_device_the_caller_cant_open_is_a_skip_not_an_error() {
+    let Some(checks) = tpm_checks_on_unreadable_device() else {
+        return;
+    };
+    let c = checks
+        .iter()
+        .find(|c| c.name == "tpm.get-capability")
+        .unwrap();
+    assert_eq!(c.status, Status::Skip, "{}", c.human);
+    assert!(
+        c.human
+            .starts_with("Can't read /dev/tpmrm0 (permission denied)."),
+        "{}",
+        c.human
+    );
+    assert!(c.human.contains("Run as root"), "{}", c.human);
+    assert!(
+        checks.iter().all(|c| c.status != Status::Error),
+        "{checks:?}"
+    );
 }

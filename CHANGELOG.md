@@ -6,6 +6,21 @@ follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-25
+
+Documentation only: No check, exit code, option or JSON value changed.
+
+### Fixed
+- `help audit`, `--help` and `docs/commands.md` described `--strict` and `--exit-on-fail`
+  in a way that read as if an audit with only warnings exits 0 without them. It exits 2,
+  as the manual page and the README say. The help text now says so, says that
+  `--exit-on-fail` leaves a warning at 2, and lists the exit codes. The manual page says
+  that no option turns a warning into 0.
+
+### Added
+- A test that pins the exit code of a warning-only audit and of a failing audit with no
+  option, `--strict`, `--exit-on-fail` and both.
+
 ## [0.1.7] - 2026-12-24
 
 No exit code and no JSON field name or type changed. Only the text and the status

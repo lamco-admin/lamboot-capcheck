@@ -163,6 +163,31 @@ fn strict_turns_a_warning_into_the_failure_exit_code() {
 }
 
 #[test]
+fn a_warning_exits_2_unless_strict_and_a_failure_exits_8() {
+    let warn = warning_root();
+    let fail = failing_root();
+    for (flags, warned) in [
+        (vec![], 2),
+        (vec!["--strict"], 8),
+        (vec!["--exit-on-fail"], 2),
+        (vec!["--strict", "--exit-on-fail"], 8),
+    ] {
+        assert_eq!(report_exit_code(warn.path(), &flags).0, warned, "{flags:?}");
+        assert_eq!(report_exit_code(fail.path(), &flags).0, 8, "{flags:?}");
+    }
+}
+
+#[test]
+fn the_audit_help_says_a_warning_exits_2() {
+    let help = String::from_utf8(run(&["help", "audit"]).stdout).unwrap();
+    assert!(
+        help.contains("A warning exits 2 with or without --exit-on-fail"),
+        "{help}"
+    );
+    assert!(help.contains("a warning exits 8 instead of 2"), "{help}");
+}
+
+#[test]
 fn exit_on_fail_is_reflected_in_the_report_when_it_overrides_a_quirk() {
     let quirk = failing_root_with_critical_quirk();
     assert_eq!(report_exit_code(quirk.path(), &[]), (4, 4));

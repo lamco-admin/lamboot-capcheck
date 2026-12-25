@@ -60,8 +60,8 @@ audit
   syntax:   audit [--strict] [--exit-on-fail]
 
   arguments:
-    --strict                     Treat WARN as FAIL (affects exit code; only audit applies it)
-    --exit-on-fail               Exit nonzero if any check reports FAIL
+    --strict                     Treat WARN as FAIL, so a warning exits 8 instead of 2 (only audit applies it)
+    --exit-on-fail               Exit 8 if any check reports FAIL, even with a critical quirk (4). A warning still exits 2
 
   examples:
     lamboot-capcheck audit
@@ -76,6 +76,7 @@ audit
 
   notes:
     Default if no subcommand is given. Independent domains run in parallel up to --threads.
+    A warning exits 2 with or without --exit-on-fail; no option makes it exit 0. Exit status: 0 nothing to report, 1 error, 2 a check warned, 4 a critical quirk matched, 7 an input isn't available, 8 a check failed.
 
   see also: discover, verify, report
 ```

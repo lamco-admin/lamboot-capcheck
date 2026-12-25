@@ -178,10 +178,11 @@ Can be given more than once.
 Don't look for plugins.
 .TP
 .B \-\-exit\-on\-fail
-Exit with status 8 when any check fails.
+Exit with status 8 when any check fails, even where a critical quirk would give 4.
+A warning still exits 2.
 .TP
 .B \-\-strict
-Count warnings as failures. Only
+Count warnings as failures, so that a warning exits 8 instead of 2. Only
 .B audit
 applies it: The other commands report warnings as warnings.
 .TP
@@ -221,7 +222,12 @@ An error: A file couldn't be read, a report couldn't be written, the command
 line was wrong, or something else went wrong.
 .TP
 .B 2
-At least one check warned.
+At least one check warned and none failed.
+This is the status without
+.B \-\-strict
+or
+.BR \-\-exit\-on\-fail ,
+and no option turns it into 0.
 .TP
 .B 4
 A critical firmware quirk matches: Changing the boot setup isn't safe here.

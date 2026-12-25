@@ -79,11 +79,11 @@ pub struct Cli {
     #[arg(long)]
     pub no_plugins: bool,
 
-    /// Exit nonzero if any check reports FAIL
+    /// Exit 8 if any check reports FAIL. A warning still exits 2
     #[arg(long)]
     pub exit_on_fail: bool,
 
-    /// Treat WARN as FAIL (the audit command only)
+    /// Treat WARN as FAIL, so a warning exits 8 instead of 2 (the audit command only)
     #[arg(long)]
     pub strict: bool,
 

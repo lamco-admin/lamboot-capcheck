@@ -41,6 +41,9 @@ Exit codes: `0` nothing to report, `1` error (including a usage error), `2` a ch
 warned, `4` a critical quirk matched, `7` an input isn't available, `8` a check
 failed. The manual page (`man lamboot-capcheck`) has the full list.
 
+A warning exits `2` by default, so a script that only cares about failures has to accept
+`0` and `2`. `--exit-on-fail` doesn't change that; `--strict` makes a warning exit `8`.
+
 Some exit codes and report values changed in 0.1.6. Scripts that test `$?` or read the
 JSON should see [Behavior changes for scripts](https://github.com/lamco-admin/lamboot-capcheck/blob/main/CHANGELOG.md#behavior-changes-for-scripts).
 
